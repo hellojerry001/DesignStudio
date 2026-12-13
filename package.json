@@ -1,0 +1,26 @@
+{
+  "name": "dsh-plugin-design-studio",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Design Studio workspace for DeepSeek Harness",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.19",
+    "culori": "4.0.2",
+    "postcss": "8.5.35"
+  }
+}
