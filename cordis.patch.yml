@@ -1,3 +1,16 @@
 - insert:
     - id: design-studio
       name: './index.js'
+    - id: design-studio-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: design_studio
+        transport: stdio
+        command: !!js process.execPath
+        args:
+          - !!js dshHomePath('profiles', 'desktop', 'node_modules', 'dsh-plugin-design-studio', 'mcp.js')
+          - --desktop
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+          DSH_HOME: !!js dshHomePath()
+        failOnStartupError: false

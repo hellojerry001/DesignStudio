@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-plugin-design-studio',
   factory(require) {
-    const { createElement: h, useEffect, useRef, useState } = require('react')
+    const { createElement: h, useEffect, useMemo, useRef, useState } = require('react')
     const panel = 'design-studio'
     const title = 'Design Studio'
 
@@ -330,6 +330,196 @@ window.__ModuleLoader__.load({
         .ds-studio .ds-top nav { gap:2px }
         .ds-studio .ds-modal { padding:17px }
       }
+
+      /* Project token browser */
+      .dt-panel,.dt-drawer { font-size:13px; min-width:0; font-variant-numeric:tabular-nums }
+      .dt-panel :where(button:not(.ds-button)),.dt-drawer :where(button:not(.ds-button)) {
+        background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; text-align:left; min-width:0;
+      }
+      .dt-panel small,.dt-drawer small,.dt-meta { font-size:12px; color:var(--ds-muted); font-weight:400 }
+      .dt-panel > .ds-head:first-child strong { font-size:16px }
+      .dt-meta { margin:4px 0 16px }
+      .ds-studio .dt-meta summary { margin:0; font-size:12px; color:var(--ds-muted) }
+      .ds-studio .dt-tabs .ds-button,.ds-studio .dt-section .ds-switch .ds-button { padding-inline:11px; font-size:12px; min-height:28px }
+      .ds-studio .dt-filters { margin:12px 0; gap:8px; padding-block:4px; scroll-margin:12px }
+      .ds-studio .dt-filters input { flex:1 1 190px }
+      .ds-studio .dt-filters select { width:auto; max-width:100%; font-size:12px; min-height:35px; padding-right:32px }
+      .ds-studio .dt-filters select[aria-label="变量层级"] { width:105px }
+      .ds-studio .dt-filters select[aria-label="变量层级"]:has(option:last-child:checked) { width:auto }
+      .dt-kind:not(.dt-always) { display:none }
+      .dt-panel .dt-collapse { background:var(--ds-field); display:grid; place-items:center; width:35px; height:35px; border-radius:10px }
+      .dt-body { display:flex; align-items:flex-start; gap:18px; border-top:1px solid var(--ds-line); padding-top:14px }
+      .dt-content { flex:1; min-width:0; container:tokens / inline-size }
+      .dt-nav { position:sticky; top:12px; flex:none; width:122px; display:grid; gap:2px; max-height:calc(100vh - 40px); overflow:auto }
+      .dt-nav button { padding:8px 10px; border-radius:9px; display:flex; justify-content:space-between; align-items:center }
+      .dt-nav button[aria-pressed=true],.dt-checks button[aria-pressed=true] { background:var(--ds-track); font-weight:600 }
+      .dt-nav button:hover,.dt-checks button:hover,.dt-panel .dt-collapse:hover,.dt-link:hover,button.dt-tr:hover,.dt-item:hover { background:var(--ds-field) }
+      .dt-section + .dt-section { margin-top:22px; padding-top:18px; border-top:1px solid var(--ds-line) }
+      .dt-section > .ds-row { min-height:34px; margin-bottom:9px }
+      .dt-section strong { font-size:14px }
+      .dt-section strong small { margin-left:4px }
+      .dt-section h5 { margin:13px 0 8px; color:var(--ds-muted); font-size:12px; font-weight:500 }
+      .dt-panel .dt-more,.dt-panel .dt-copy,.dt-drawer .dt-copy { font-size:12px; color:var(--ds-accent); padding:4px }
+      .dt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,125px),1fr)); gap:12px 10px }
+      .dt-tile { position:relative; min-width:0 }
+      .dt-tile .dt-copy { position:absolute; right:5px; top:5px; background:var(--ds-paper); border-radius:6px; box-shadow:0 1px 5px #0002; padding:3px 7px }
+      @media (hover:hover) {
+        .dt-tile:not(:hover,:focus-within) .dt-copy { opacity:0; pointer-events:none }
+      }
+      .dt-item { display:grid; gap:2px; width:100%; border-radius:10px; grid-template-columns:minmax(0,1fr) }
+      .dt-item b,.dt-item small,.dt-tr span,.dt-tr b { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+      .dt-item b,.dt-tr b,.dt-link b { font-weight:500 }
+      .dt-item b,.dt-item small { padding-inline:3px }
+      .dt-sample { display:grid; place-items:center; min-width:0; height:72px; overflow:hidden; background:var(--ds-field); border-radius:10px; margin-bottom:5px; color:var(--ds-muted); font-size:12px }
+      .dt-sample.dt-paint {
+        background:repeating-conic-gradient(#e6e7e9 0 25%,white 0 50%) 0 0 / 14px 14px;
+      }
+      .dt-paint > span { width:100%; height:100%; box-shadow:inset 0 0 0 1px #80808020; border-radius:inherit }
+      .dt-ramp { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,43px),1fr)); gap:2px }
+      .dt-ramp button { text-align:center; font-size:11px; color:var(--ds-muted) }
+      .dt-ramp .dt-sample { height:52px; border-radius:5px }
+      .dt-effects { grid-template-columns:repeat(auto-fill,minmax(min(100%,164px),1fr)) }
+      .dt-shadow { height:94px; background:#f5f6f8 }
+      .dt-shadow > span,.dt-radius > span { width:55%; height:48%; background:white; border-radius:7px }
+      .dt-radius > span,.dt-space > span { background:var(--ds-accent) }
+      .dt-radius > span { height:68%; width:60% }
+      .dt-type { font-size:16px; color:var(--ds-ink); white-space:nowrap }
+      .dt-type > span { max-width:100%; text-overflow:ellipsis; overflow:hidden }
+      .dt-ruler,.dt-specimen { grid-template-columns:1fr; gap:3px }
+      .dt-ruler .dt-item,.dt-specimen .dt-item { grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) minmax(0,1fr); align-items:center; column-gap:12px; padding:5px }
+      .dt-ruler .dt-item b,.dt-specimen .dt-item b { grid-area:1 / 1 }
+      .dt-ruler .dt-sample,.dt-specimen .dt-sample { margin:0; background:transparent }
+      .dt-ruler .dt-sample { height:30px; justify-items:start }
+      .dt-specimen .dt-sample { height:auto; min-height:44px; max-height:110px; justify-items:start; border-radius:0 }
+      .dt-space > span { max-width:100%; height:10px; border-radius:2px }
+      .dt-sample.dt-mini { height:22px; width:22px; flex:none; font-size:11px; margin:0; border-radius:5px }
+      .dt-table { width:100% }
+      .dt-tr { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1.35fr) 56px minmax(0,1fr); align-items:center; gap:10px; width:100%; min-height:42px; border-bottom:1px solid var(--ds-line); padding-inline:5px }
+      .dt-thead { color:var(--ds-muted); font-size:12px; min-height:34px }
+      .dt-tr span:first-child { display:flex; gap:9px; align-items:center }
+      .dt-tr > span:nth-child(n+3) { color:var(--ds-muted); font-size:12px }
+      .dt-page > .ds-button:last-child { margin-top:12px }
+      .dt-empty { text-align:center; color:var(--ds-muted); padding:50px 0 }
+      .dt-checks button { padding:6px 10px; border-radius:10px }
+      .dt-finding,.dt-pair,.dt-mapping { padding:9px 0; border-bottom:1px solid var(--ds-line); overflow-wrap:anywhere }
+      .dt-finding small,.dt-link small,.dt-link b { display:block }
+      .dt-pair,.dt-mapping { display:grid; grid-template-columns:auto repeat(2,minmax(0,1fr)); align-items:center; gap:10px }
+      .dt-mapping { grid-template-columns:repeat(2,minmax(0,1fr)) }
+      .dt-link { width:100%; display:flex; gap:9px; align-items:center; padding:7px; border-radius:8px; overflow-wrap:anywhere }
+      .dt-link > span:last-child { min-width:0 }
+      .dt-link b + span { color:var(--ds-muted); font-size:12px }
+      .ds-studio .dt-map input { flex:1 1 135px }
+      .ds-studio .dt-drawer {
+        box-sizing:border-box; margin:0 0 0 auto; width:min(410px,100%); max-width:100%; height:100dvh; max-height:100%;
+        padding:0 21px 24px; border:none; background:var(--ds-paper); color:var(--ds-ink);
+        overflow:auto; overflow-wrap:anywhere; overscroll-behavior:contain; user-select:text;
+      }
+      .dt-drawer::backdrop { background:rgb(34 44 56 / .24); backdrop-filter:blur(2px) }
+      .dt-drawer > .ds-head { position:sticky; top:0; background:var(--ds-paper); padding:14px 0; border-bottom:1px solid var(--ds-line) }
+      .dt-drawer h3 { margin:20px 0 0; font-size:19px }
+      .dt-drawer .dt-sample:not(.dt-mini) { height:112px; margin:14px 0 }
+      .dt-field { display:grid; grid-template-columns:55px minmax(0,1fr) auto; gap:10px; align-items:baseline; padding:7px 0 }
+      .dt-drawer section { border-top:1px solid var(--ds-line); padding-top:15px; margin-top:15px }
+      .dt-drawer section strong { display:block; margin-bottom:8px }
+      @container library (max-width:740px) {
+        .dt-nav,.dt-panel .dt-collapse { display:none }
+        .dt-kind:not(.dt-always) { display:block }
+        .dt-mapping { grid-template-columns:minmax(0,1fr) }
+      }
+      @container library (max-width:570px) {
+        .ds-studio .dt-filters input { flex-basis:100% }
+        .dt-pair { grid-template-columns:minmax(0,1fr); gap:0 }
+        .ds-studio .dt-tabs .ds-button { padding-inline:8px }
+        .ds-studio .dt-filters { gap:5px }
+        .ds-studio .dt-filters select { padding-left:7px; padding-right:25px; background-position:right 7px center }
+        .ds-studio .dt-filters select[aria-label="变量层级"] { width:auto }
+      }
+      @container tokens (max-width:510px) {
+        .dt-tr { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) 36px; gap:6px; padding-inline:0 }
+        .dt-tr > :nth-child(4) { display:none }
+        .dt-specimen .dt-item { grid-template-columns:1fr 1fr }
+        .dt-specimen .dt-sample { grid-area:2 / 1 / auto / -1 }
+        .dt-ruler .dt-item { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px; gap:5px }
+      }
+
+      .dt-source {
+        position:absolute; left:5px; top:46px; max-width:calc(100% - 16px); padding:1px 4px;
+        color:#202226; background:#ffffffeb; font-size:11px; border-radius:4px;
+        overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+      }
+      .dt-item:has(.dt-source) { position:relative }
+      .dt-drawer .dt-link,.dt-panel .dt-link { text-align:left; }
+
+
+      /* Storybook gallery and source maintenance */
+      .dc-panel > .dt-tabs,.dc-health { margin-top:16px }
+      .dc-panel .dt-nav { width:132px }
+      .dc-panel .dt-nav button { align-items:center }
+      .dc-panel .dt-filters { gap:8px }
+      .ds-studio .dc-panel .dt-filters .ds-switch .ds-button { padding-inline:11px; font-size:12px }
+      .dc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,204px),1fr)); gap:14px }
+      .dc-panel .dc-card {
+        min-width:0; display:grid; width:100%; align-items:center; grid-template-columns:minmax(0,1fr) auto;
+        column-gap:7px; border:1px solid var(--ds-line); border-radius:14px; overflow:hidden;
+        background:var(--ds-paper); text-align:left;
+      }
+      .dc-card:hover { border-color:var(--ds-muted); box-shadow:0 3px 10px #141b2c0a }
+      .dc-thumb {
+        position:relative; display:grid; place-items:center; overflow:hidden; background:var(--ds-field);
+        aspect-ratio:760/460; width:100%; container-type:inline-size;
+      }
+      .dc-grid .dc-thumb { grid-column:1 / -1; border-bottom:1px solid var(--ds-line) }
+      .dc-thumb img { display:block; width:100%; height:100%; object-fit:contain }
+      .dc-placeholder { display:grid; place-items:center; color:var(--ds-muted); font-size:12px; gap:10px }
+      .dc-placeholder svg { opacity:.6 }
+      .dc-live-thumb { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+      .dc-live-thumb iframe { border:0; width:760px; height:460px; transform:scale(calc(100cqw / 760px)); transform-origin:0 0; background:white }
+      .dc-caption { min-width:0; display:grid; gap:3px; padding:12px 0 12px 13px }
+      .dc-caption b,.dc-caption small { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+      .dc-caption b { font-size:14px; font-weight:600 }
+      .dc-card > small { padding-right:13px; white-space:nowrap; font-size:12px }
+      .dc-list .dc-card { grid-template-columns:92px minmax(0,1fr) auto; padding:9px 0; border:0; border-radius:0; border-bottom:1px solid var(--ds-line) }
+      .dc-list .dc-card:hover { background:var(--ds-field); box-shadow:none }
+      .dc-list .dc-caption { padding:0 4px }
+      .dc-list .dc-thumb { border-radius:8px; border:1px solid var(--ds-line) }
+      .dc-list .dc-placeholder { font-size:0; gap:0 }
+      .dc-health .ds-input { margin:12px 0 }
+      .dc-file { padding:13px 0; border-top:1px solid var(--ds-line) }
+      .dc-file small { display:block; margin:3px 0 }
+      .ds-studio .dc-file summary { color:var(--ds-muted); margin:6px 0 0; font-size:12px }
+      .ds-studio .dc-drawer { width:min(790px,100%); padding-inline:24px; container:story / inline-size }
+      .ds-studio .dc-wide { width:100% }
+      .dc-drawer > .ds-head { z-index:1 }
+      .dc-drawer .ds-head strong { font-size:16px }
+      .dc-stage {
+        margin:18px 0; border:1px solid var(--ds-line); overflow:hidden; border-radius:14px;
+        display:grid; justify-items:center; background:var(--ds-field)
+      }
+      .dc-stage > :is(iframe,.dc-desktop) { box-sizing:border-box; background:white; border:none; width:100%; height:clamp(280px,55dvh,600px) }
+      .dc-mobile > :is(iframe,.dc-desktop) { max-width:390px; height:min(65dvh,844px) }
+      .dc-wide .dc-stage > :is(iframe,.dc-desktop) { height:calc(100dvh - 270px); min-height:320px }
+      .dc-desktop { position:relative; min-width:0 }
+      .dc-guest,.dc-guest webview { width:100%; height:100% }
+      .dc-guest webview { display:flex; border:none }
+      .dc-wait,.dc-fallback { position:absolute; inset:0; display:grid; background:var(--ds-field); color:var(--ds-muted); place-items:center }
+      .dc-fallback { grid-template-rows:minmax(0,1fr) auto }
+      .dc-fallback .dc-thumb { height:100%; aspect-ratio:auto }
+      .dc-fallback .ds-row { padding:10px; justify-content:center }
+      .dc-stage .dc-large { max-width:760px }
+      .ds-studio .dc-choices { margin-top:14px; gap:7px }
+      .ds-studio .dc-choices .ds-button[aria-pressed=true] { background:var(--ds-ink); color:var(--ds-paper) }
+      @container library (max-width:570px) {
+        .dc-panel > .ds-row:first-child { gap:12px }
+        .ds-studio .dc-panel .dt-filters .ds-switch .ds-button,.ds-studio .dc-panel > .dt-tabs .ds-button { padding-inline:7px }
+        .dc-list .dc-card { grid-template-columns:70px minmax(0,1fr) auto }
+        .dc-list .dc-card > small { padding-right:0 }
+      }
+      @container tokens (min-width:345px) and (max-width:430px) {
+        .dc-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+        .dc-grid .dc-caption { padding-left:8px }
+        .dc-grid .dc-card > small { padding-right:8px; font-size:11px }
+      }
+
     `
 
     function Button({ primary = false, buttonRef, ...props }) {
@@ -511,14 +701,296 @@ window.__ModuleLoader__.load({
         h(Button,{disabled:busy,onClick:()=>run('enter',{path:p.path,prompt})},'AI 修复'))
     }
 
+    const typeKinds=['字体','字号','字重','行高']
+    const tokenKinds=['颜色',...typeKinds,'间距','圆角','投影','其他']
+    const natural=new Intl.Collator('zh-CN',{numeric:true})
+    const tokenValue=t=>t.issue?t.value:t.resolved
+    const tokenPlace=t=>t.path+' · L'+t.line+(t.scope?' · '+t.scope:'')
+    const tokenGroup=t=>{
+      if(t.issue)return '引用异常'
+      if(t.ref)return '语义引用'
+      return t.scope&&!/^(:root|@theme|@layer theme :root|:host)/.test(t.scope)?'组件 / 局部（推测）':'基础值'
+    }
+    function groupBy(list,key){
+      const groups=new Map()
+      for(const t of list){
+        const k=key(t)
+        if(!groups.has(k))groups.set(k,[])
+        groups.get(k).push(t)
+      }
+      return groups
+    }
+    function tokenSize(t){
+      const dim=tokenValue(t).match(/^(-?[\d.]+)(px|rem|em)?$/)
+      return dim?Number(dim[1])*(dim[2]?.endsWith('em')?16:1):NaN
+    }
+    // Resolve simple embedded color references for swatches only. Keep declarations intact.
+    function previewValue(t,byName){
+      const value=tokenValue(t)
+      if(!['颜色','投影'].includes(t.kind)||!value.includes('var(')||t.issue)return value
+      return value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)?))?\)/g,(raw,name,fallback)=>{
+        const options=byName.get(name)||[]
+        const target=options.find(o=>o.scope===t.scope&&o.path===t.path)||
+          options.find(o=>o.scope===t.scope)||options.find(o=>/^:root|^@theme/.test(o.scope))
+        return target?.hex||fallback||raw
+      })
+    }
+    function colorSection(t){
+      const n=t.name
+      if(n.startsWith('--tw-'))return '工具变量'
+      if(/gradient\(/i.test(tokenValue(t)))return '渐变'
+      if(/brand|blue|orange|accent|focus|primary/i.test(n))return '品牌与交互'
+      if(/danger|warn|success|mastery|correct|error|info/i.test(n))return '反馈与状态'
+      if(/text|surface|page|border|backdrop|track|white|black|gray|neutral/i.test(n))return '文字与界面'
+      return '其他颜色'
+    }
+    function shadowValue(t){
+      if(t.kind!=='投影')return
+      const v=t.preview||tokenValue(t)
+      const value=v.match(/^drop-shadow\((.*)\)$/is)?.[1]||v
+      if(!/var\(|url\(|^(none|initial|unset|inherit|revert)$/i.test(value)&&CSS.supports('box-shadow',value))return value
+    }
+    function TokenSample({t,sample='中文',small=false,scale}){
+      const v=t.preview||tokenValue(t)
+      let style={},content,shape='plain'
+      // Only preview values on their specific property. Never request external images.
+      if(t.hex){
+        shape='paint'
+        style.backgroundColor=t.hex
+      }else if(/^(?:repeating-)?(?:linear|radial|conic)-gradient\([\w\s.,#%()+/-]+\)$/i.test(v)&&!/url|image|var|element|paint/i.test(v)&&CSS.supports('background-image',v)){
+        shape='paint'
+        style.backgroundImage=v
+      }else if(shadowValue(t)){
+        shape='shadow'
+        style.boxShadow=shadowValue(t)
+      }else if(t.kind==='圆角'&&/^[\d.%\s/pmrex]+$/.test(v)&&CSS.supports('border-radius',v)){
+        shape='radius'
+        style.borderRadius=v
+      }else if(t.kind==='间距'&&Number.isFinite(tokenSize(t))){
+        shape='space'
+        style.width=Math.abs(tokenSize(t))*(scale??1)+(scale==null?'px':'%')
+      }else if(typeKinds.includes(t.kind)&&!/var\(|url\(|^initial$/i.test(v)&&!(t.kind==='行高'&&v==='0')){
+        shape='type'
+        content=small?'Aa':{中文:'设计让学习更简单',英文:'Design Studio',数字:'0123456789'}[sample]
+        if(t.kind==='字体')style.fontFamily=v
+        if(t.kind==='字重')style.fontWeight=v
+        if(t.kind==='字号'&&!small)style.fontSize='min(48px, '+v+')'
+        if(t.kind==='行高'&&!small){
+          style.lineHeight=v
+          content=[content,h('br',{key:'br'}),content]
+        }
+      }else content=small?'—':'暂无预览'
+      return h('span',{className:'dt-sample dt-'+shape+(small?' dt-mini':''),'aria-hidden':true},h('span',{style},content))
+    }
+
+    function CopyToken({value,label='复制'}){
+      const [state,setState]=useState('')
+      const timer=useRef()
+      useEffect(()=>()=>clearTimeout(timer.current),[])
+      async function copy(){
+        try{await navigator.clipboard.writeText(value);setState('已复制')}
+        catch{setState('请手动复制')}
+        clearTimeout(timer.current)
+        timer.current=setTimeout(()=>setState(''),1600)
+      }
+      return h('button',{type:'button',className:'dt-copy',onClick:copy,title:label+' · '+value,'aria-live':'polite'},state||label)
+    }
+
+    function TokenLink({t,open,location=false}){
+      return h('button',{className:'dt-link',type:'button',onClick:()=>open(t),title:tokenPlace(t)},
+        h(TokenSample,{t,small:true}),
+        h('span',null,h('b',null,t.name),h('span',null,tokenValue(t)),location&&h('small',null,tokenPlace(t))))
+    }
+
+    function TokenMapForm({t,ctx}){
+      const {mapping,busy,perform}=ctx
+      return h('form',{className:'ds-row dt-map',onSubmit:e=>{e.preventDefault();perform('tokenMap',{key:t.link,name:e.currentTarget.elements.variable.value})}},
+        h('input',{name:'variable',className:'ds-input',maxLength:250,defaultValue:mapping[t.link]||'',placeholder:'MasterGo 变量 ID 或路径','aria-label':t.name+' 映射'}),
+        h(Button,{type:'submit',disabled:busy},'保存映射'))
+    }
+
+    function TokenDetails({t,ctx,close,note}){
+      const dialog=useRef(null)
+      useEffect(()=>{
+        const el=dialog.current
+        el.showModal()
+        return ()=>el.close()
+      },[])
+      useEffect(()=>{dialog.current.scrollTop=0},[t])
+      const {byName,byId,open,reverse}=ctx
+      function field(title,value,copy=false){
+        return h('div',{className:'dt-field'},h('small',null,title),h('div',null,value),copy&&h(CopyToken,{key:value,value}))
+      }
+      function related(title,items){
+        return !!items?.length&&h('section',null,h('strong',null,title+' · '+items.length),
+          items.map(item=>h(TokenLink,{key:item.id,t:item,open,location:true})))
+      }
+      return h('dialog',{className:'dt-drawer',ref:dialog,'aria-label':'变量详情',onCancel:close,onClick:e=>{
+        if(e.target===dialog.current&&e.clientX<dialog.current.getBoundingClientRect().left)close()
+      }},
+        h('div',{className:'ds-row ds-head'},h('strong',null,'变量详情'),h(Button,{onClick:close,'aria-label':'关闭详情'},'关闭')),
+        h('h3',null,t.name),h('p',{className:'ds-note'},[t.kind,t.source,tokenGroup(t)].join(' · ')),
+        h(TokenSample,{t}),
+        field('名称',t.name,true),
+        field('声明值',t.value,true),
+        t.preview!==tokenValue(t)&&h('small',null,'预览按静态颜色引用或回退值绘制'),
+        t.issue?h('p',{role:'alert'},t.issue):t.ref&&field('解析值',t.resolved,true),
+        t.name.startsWith('--')&&field('CSS 引用','var('+t.name+')',true),
+        field('源文件',t.path+' · L'+t.line),
+        t.scope&&field('作用域',t.scope),
+        related('引用自',t.ref?[byId.get(t.ref)]:[]),
+        related('引用此变量',reverse.get(t.id)),
+        related('同名的其他定义',byName.get(t.name).filter(x=>x!==t)),
+        h('section',null,h('strong',null,'MasterGo 映射'),h('p',{className:'ds-note'},'本机保存，留空保存可解除绑定。'),
+          h(TokenMapForm,{key:t.link,t,ctx}),note&&h('p',{role:'status'},note)))
+    }
+
+    function TokenTable({items,ctx}){
+      const [sort,setSort]=useState(['name',1])
+      const [key,dir]=sort
+      const value=t=>key==='value'?tokenValue(t):t[key]
+      const sorted=[...items].sort((a,b)=>{
+        const x=tokenSize(a),y=tokenSize(b)
+        const diff=key==='value'?(Number(isNaN(x))-Number(isNaN(y))||x-y):0
+        return dir*(diff||natural.compare(value(a),value(b))||natural.compare(a.name,b.name))
+      })
+      function head(k,label){
+        return h('button',{type:'button',onClick:()=>setSort([k,key===k?-dir:1])},label+(key===k?(dir===1?' ↑':' ↓'):''))
+      }
+      return h('div',{className:'dt-table'},
+        h('div',{className:'dt-tr dt-thead'},head('name','名称'),head('value','值'),head('kind','类型'),head('scope','作用域')),
+        h(TokenPage,{items:sorted,size:60,render:t=>
+          h('button',{key:t.id,type:'button',className:'dt-tr',onClick:()=>ctx.open(t),title:t.name+' · '+t.value+'\n'+tokenPlace(t)},
+            h('span',null,h(TokenSample,{t,small:true}),h('b',null,t.name)),
+            h('span',null,t.issue||tokenValue(t),t.ref&&!t.issue&&h('small',null,' ← '+ctx.byId.get(t.ref).name)),
+            h('span',null,t.kind),h('span',null,t.scope||t.source))}))
+    }
+
+    function TokenPage({items,size,render,wrap,moreLabel='加载更多'}){
+      const [limit,more]=useState(size)
+      const nodes=items.slice(0,limit).map(render)
+      return h('div',{className:'dt-page'},wrap?wrap(nodes):nodes,
+        items.length>limit&&h(Button,{onClick:()=>more(limit+size)},moreLabel+' · 剩余 '+(items.length-limit)))
+    }
+
+
+    function TokenGallery({items,ctx,kind,choose}){
+      const [sample,setSample]=useState('中文')
+      const sections=groupBy(items,t=>t.kind)
+      const overview=kind==='全部'
+      function section(k,list){
+        const typography=typeKinds.includes(k)
+        const sorted=[...list].sort((a,b)=>Number(a.name.startsWith('--tw-'))-Number(b.name.startsWith('--tw-'))||
+          (k==='间距'||k==='圆角'||typography?tokenSize(a)-tokenSize(b):0)||natural.compare(a.name,b.name))
+        const scale=100/Math.max(1,...list.map(t=>Math.abs(tokenSize(t))||0))
+        function tile(t){
+          const value=tokenValue(t)
+          const short=t.hex?.length===9&&t.hex.endsWith('ff')?t.hex.slice(0,7):t.hex
+          return h('div',{className:'dt-tile',key:t.id},
+            h('button',{type:'button',className:'dt-item',onClick:()=>ctx.open(t),title:t.name+' · '+t.value+'\n'+tokenPlace(t)},
+              h(TokenSample,{t,sample,scale}),
+              h('b',null,t.name.replace(/^--color-|^colors\.|^--/,'')),
+              h('small',null,t.issue||((t.ref?'↗ ':'')+(short||value))),
+              k==='颜色'&&ctx.byName.get(t.name).length>1&&h('span',{className:'dt-source'},t.path.split('/').pop()+':'+t.line)),
+            h(CopyToken,{value,label:'复制值'}))
+        }
+        function grid(rows){
+          return h('div',{className:'dt-grid'+(k==='间距'?' dt-ruler':typography?' dt-specimen':k==='投影'?' dt-effects':'')},rows)
+        }
+        function colors(){
+          const groups=groupBy(sorted,t=>t.hex&&/[.-]\d+$/.test(t.name)?
+            JSON.stringify([t.name.replace(/[.-]\d+$/,''),t.scope,t.path]):'')
+          const ramps=[...groups].filter(([name,group])=>name&&group.length>1)
+          const rampTokens=new Set(ramps.flatMap(([,group])=>group))
+          const rest=groupBy(sorted.filter(t=>!rampTokens.has(t)).sort((a,b)=>
+            Number(!!a.ref)-Number(!!b.ref)||Number(!a.name.startsWith('--color-'))-Number(!b.name.startsWith('--color-'))),colorSection)
+          return h('div',null,
+            ramps.map(([key,group])=>{
+              const [family,scope,path]=JSON.parse(key)
+              return h('div',{key},h('h5',{title:path},family+' · '+(scope||path)),
+                h('div',{className:'dt-ramp'},group.map(t=>
+                  h('button',{type:'button',key:t.id,title:t.name+' · '+t.value,onClick:()=>ctx.open(t)},
+                    h(TokenSample,{t}),t.name.match(/\d+$/)[0]))))
+            }),
+            ['品牌与交互','反馈与状态','文字与界面','渐变','其他颜色','工具变量'].map(label=>{
+              const rows=rest.get(label)
+              return rows&&h('div',{key:label},h('h5',null,label+' · '+rows.length),
+                h(TokenPage,{items:rows,size:12,render:tile,wrap:grid}))
+            }))
+        }
+        const n=k==='颜色'?12:typography?3:6
+        const priority=t=>!t.hex?5:!t.name.startsWith('--color-')?4:
+          colorSection(t)==='品牌与交互'?0:colorSection(t)==='反馈与状态'?1:2
+        const first=k==='颜色'?[...sorted].sort((a,b)=>priority(a)-priority(b)):sorted
+        const extras=k==='投影'?sorted.filter(t=>!shadowValue(t)):[]
+        const gallery=extras.length?first.filter(shadowValue):first
+        const visible=overview?gallery.slice(0,n):gallery
+        return h('section',{className:'dt-section',key:k},
+          h('div',{className:'ds-row ds-head'},
+            h('strong',null,k,h('small',null,'  '+list.length)),
+            typography&&(!overview||k===typeKinds.find(name=>sections.has(name)))&&h(Switch,{value:sample,change:setSample,values:['中文','英文','数字']}),
+            overview&&(list.length>n||extras.length>0)&&h('button',{type:'button',className:'dt-more',onClick:()=>choose(k)},'查看全部'+k+' ›')),
+          k==='其他'?h(TokenTable,{items:visible,ctx}):k==='颜色'&&!overview?colors():
+            h(TokenPage,{items:visible,size:24,render:tile,wrap:grid}),
+          !!extras.length&&(!overview||!visible.length)&&h('details',{className:'dt-finding'},
+            h('summary',null,'其他投影参数 · '+extras.length),h(TokenTable,{items:extras,ctx})))
+      }
+      return tokenKinds.map(k=>sections.has(k)&&section(k,sections.get(k)))
+    }
+
+    function TokenHealth({ctx,hard,pairs,match,warnings}){
+      const [check,selectCheck]=useState('颜色对比')
+      const {byId,byName,open}=ctx
+      const colors=pairs.map(pair=>({...pair,a:byId.get(pair.a),b:byId.get(pair.b)})).filter(({a,b})=>match(a)||match(b))
+      const scopes=[...byName.values()].filter(group=>new Set(group.map(tokenValue)).size>1&&group.some(match))
+      const issues=[...byId.values()].filter(t=>t.issue&&match(t))
+      const counts={颜色对比:colors,同名异值:scopes,引用异常:issues,硬编码:hard.filter(match)}
+      const truncated={硬编码:warnings.includes('仅展示前 1000 处硬编码'),颜色对比:warnings.includes('仅展示前 500 对颜色')}
+      const tips={
+        颜色对比:'原始色的 OKLab 距离（含透明度）≤ 0.035，建议结合用途判断是否合并。',
+        同名异值:'同名变量在不同位置有不同取值，可能是有意的局部覆盖。',
+        引用异常:'静态扫描发现循环或无法解析的引用，请核对变量定义和作用域。',
+        硬编码:'检查直接写入样式的数值与颜色，判断能否复用现有变量。'
+      }
+      function row(r,i){
+        if(check==='硬编码')return h('div',{key:i,className:'dt-finding'},h('code',null,r.prop+': '+r.value),h('small',null,tokenPlace(r)))
+        if(check==='同名异值')return h('details',{key:r[0].name,className:'dt-finding'},
+          h('summary',null,r[0].name+' · '+r.length+' 处定义'),
+          r.map(t=>h(TokenLink,{t,open,key:t.id,location:true})))
+        if(check==='引用异常')return h('div',{key:r.id,className:'dt-finding'},h('strong',null,r.issue),h(TokenLink,{t:r,open,location:true}))
+        return h('div',{key:i,className:'dt-pair'},h('small',null,r.same?'相同':'相近'),
+          h(TokenLink,{t:r.a,open}),h(TokenLink,{t:r.b,open}))
+      }
+      return h('div',null,
+        h('div',{className:'ds-row dt-checks'},Object.entries(counts).map(([label,list])=>
+          h('button',{type:'button',key:label,'aria-pressed':check===label,onClick:()=>selectCheck(label)},
+            label+' '+list.length+(truncated[label]?'（已截断）':'')))),
+        h('p',{className:'ds-note'},tips[check]),
+        counts[check].length?h(TokenPage,{key:check,items:counts[check],size:30,render:row}):h('p',null,'没有匹配的检查项'))
+    }
+
+    function useTokenPreviews(items){
+      return useMemo(()=>{
+        const all=items||[]
+        const names=groupBy(all,t=>t.name)
+        return all.map(t=>({...t,preview:previewValue(t,names)}))
+      },[items])
+    }
+
     function TokenPanel({p}){
       const [data,set]=useState(null)
       const [busy,wait]=useState(false)
       const [note,notify]=useState('')
-      const [filter,choose]=useState('全部')
+      const [kind,choose]=useState('全部')
       const [query,search]=useState('')
-      const [limit,more]=useState(60)
-      const [mode,switchTo]=useState('变量')
+      const [mode,switchTo]=useState('变量库')
+      const [view,show]=useState('可视化')
+      const [source,setSource]=useState('全部来源')
+      const [group,setGroup]=useState('全部层级')
+      const [bound,setBound]=useState('全部映射')
+      const [collapsed,collapse]=useState(false)
+      const [selected,select]=useState(null)
+      const anchor=useRef(null)
       async function perform(action,params={}){
         wait(true);notify('')
         try{
@@ -537,135 +1009,435 @@ window.__ModuleLoader__.load({
         }catch(e){notify(e.message)}finally{wait(false)}
       }
       useEffect(()=>{perform('tokens')},[p.path])
-      const all=data?.items||[]
-      const ids=new Map(all.map(t=>[t.id,t]))
-      const match=t=>[t.name,t.id,t.value,t.path,t.scope,t.prop,data.mapping[t.link]].join(' ').toLowerCase().includes(query.toLowerCase())
-      const pairs=mode==='颜色对比',audit=mode==='硬编码',map=mode==='MasterGo'
-      const rows=pairs?data?.pairs.filter(r=>match(ids.get(r.a))||match(ids.get(r.b))):
-        audit?data?.hard.filter(match):all.filter(t=>match(t)&&(filter==='全部'||filter===t.kind||filter===t.source||filter==='语义引用'&&(t.ref||t.issue))).sort((a,b)=>a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name,undefined,{numeric:true}))
-      const scales=new Map()
-      if(mode==='变量')for(const t of rows||[]){
-        if(!t.hex)continue
-        const name=t.name.replace(/[.-]\d+$/,'')
-        const family=t.scope+' · '+name
-        if(!scales.has(family))scales.set(family,[])
-        scales.get(family).push(t)
+      const all=useTokenPreviews(data?.items)
+      const mapping=data?.mapping||{}
+      const byId=new Map(all.map(t=>[t.id,t]))
+      const byName=groupBy(all,t=>t.name)
+      const reverse=groupBy(all.filter(t=>t.ref),t=>t.ref)
+      const ctx={byId,byName,reverse,mapping,perform,busy,open:t=>{notify('');select(t.id)}}
+      const detail=byId.get(selected)
+      const library=mode==='变量库',map=mode==='MasterGo 映射'
+      const needle=query.trim().toLowerCase()
+      const match=t=>!needle||[t.name,t.id,t.value,t.hex,t.resolved,t.path,t.scope,t.prop,t.issue,t.kind,t.source,
+        mapping[t.link],byId.get(t.ref)?.name].join(' ').toLowerCase().includes(needle)
+      const filtered=all.filter(t=>match(t)&&(source==='全部来源'||source===t.source)&&(group==='全部层级'||group===tokenGroup(t))&&
+        (!map||bound==='全部映射'||!!mapping[t.link]===(bound==='已映射')))
+      const buckets=groupBy(filtered,t=>t.kind)
+      const rows=kind==='全部'?filtered:buckets.get(kind)||[]
+      const kinds=['全部',...tokenKinds.filter(k=>k===kind||all.some(t=>t.kind===k))]
+      const count=k=>k==='全部'?filtered.length:buckets.get(k)?.length||0
+      function pick(k){
+        choose(k)
+        if(anchor.current.getBoundingClientRect().top<0)anchor.current.scrollIntoView({block:'start'})
       }
-      function preview(t){
-        const v=t.resolved
-        const style={display:'inline-grid',placeItems:'center',width:56,height:38,borderRadius:6,flexShrink:0,background:'var(--ds-line)',overflow:'hidden'}
-        let label=''
-        if(t.hex)style.background=t.hex
-        else if(/^((linear|radial)-gradient)\([\w\s.,#%()+/-]+\)$/i.test(v)&&!/url|image|var/i.test(v))style.background=v
-        else if(t.kind==='投影'&&!/url|var/i.test(v))Object.assign(style,{boxShadow:v,background:'white',width:44,height:26,margin:6})
-        else if(t.kind==='圆角')style.borderRadius=v
-        else if(t.kind==='间距')label=h('i',{style:{width:v,maxWidth:52,height:8,background:'var(--ds-accent)'}})
-        else{
-          label='Aa'
-          if(t.kind==='字体')style.fontFamily=v
-          if(t.kind==='字号')style.fontSize='min(30px,'+v+')'
-          if(t.kind==='行高'){style.lineHeight=v;label='Aa Aa Aa'}
-          if(t.kind==='字重')style.fontWeight=v
-        }
-        return h('span',{'aria-hidden':true,style},label)
+      function reset(){
+        choose('全部');search('');setSource('全部来源');setGroup('全部层级');setBound('全部映射')
       }
-      const location=t=>h('div',{className:'ds-note'},t.path+' · L'+t.line+' '+(t.scope||''))
-      function token(t){
-        return h('div',{className:'ds-row',style:{gap:14,flex:1,minWidth:0}},preview(t),
-          h('div',{style:{flex:1,minWidth:0,overflowWrap:'anywhere'}},
-            h('strong',null,t.name),h('div',null,t.value),
-            t.ref&&h('div',{className:'ds-note'},'→ '+t.ref+' · '+t.resolved),t.issue&&h('span',null,t.issue),location(t)))
+      function dropdown(label,value,change,values,labeler=v=>v){
+        return h('select',{'aria-label':label,className:'ds-input',value,onChange:e=>change(e.target.value)},
+          values.map(v=>h('option',{key:v,value:v},labeler(v))))
       }
-      return h('section',{className:'ds-service'},
-        h('div',{className:'ds-row ds-head'},h('strong',null,'设计 Token · '+all.length),
-          h('div',{className:'ds-row ds-tools'},
+      return h('section',{className:'ds-service dt-panel'},
+        h('div',{className:'ds-row ds-head'},h('strong',null,'设计变量 · '+all.length),
+          h('div',{className:'ds-row'},
             h(Button,{disabled:busy,onClick:()=>perform('tokens')},busy?'处理中…':'重新扫描'),
             h(Button,{disabled:busy||!all.length,onClick:()=>perform('tokenExport')},'导出 JSON'),
             h(Button,{primary:true,disabled:busy||!all.length||!p.story,onClick:()=>perform('tokenStory')},'同步 Foundations'))),
-        h('p',{className:'ds-note'},'语义引用 '+all.filter(t=>t.ref).length+' · 重复或相近颜色 '+(data?.pairs.length||0)+' 对 · 硬编码 '+(data?.hard.length||0)+' 处'),
-        note&&h('p',{role:'status',style:{overflowWrap:'anywhere'}},note),
-        !!data?.warnings.length&&h('details',null,h('summary',null,'扫描提示 · '+data.warnings.length),h('pre',null,data.warnings.join('\n'))),
-        h(Switch,{value:mode,values:['变量','颜色对比','硬编码','MasterGo'],change:v=>{switchTo(v);more(60);choose('全部')}}),
+        h('div',{className:'ds-row dt-meta'},
+          h('span',null,byName.size+' 个名称 · '+all.filter(t=>t.ref&&!t.issue).length+' 个语义引用 · '+(data?.pairs.length||0)+(data?.warnings.includes('仅展示前 500 对颜色')?'+':'')+' 对相同或相近颜色'),
+          !!data?.warnings.length&&h('details',null,h('summary',null,'扫描提示 · '+data.warnings.length),data.warnings.map(w=>h('div',{key:w},w)))),
+        note&&!detail&&h('p',{role:'status'},note),
+        h('div',{className:'ds-row ds-head dt-tabs'},
+          h(Switch,{value:mode,values:['变量库','健康检查','MasterGo 映射'],change:v=>{if(mode!==v){switchTo(v);reset();notify('')}}}),
+          library&&h(Switch,{value:view,values:['可视化','表格'],change:show})),
         map&&h('p',{className:'ds-note'},'填写 MasterGo 变量 ID 或分组路径，留空保存可解除绑定。映射保存在本机，随 JSON 导出。'),
-        pairs&&h('p',{className:'ds-note'},'比较原始色，OKLab 距离含透明度 ≤ 0.035，仅供核对。'),
-        h('div',{className:'ds-row ds-tools',style:{marginTop:12}},
-          !pairs&&!audit&&h('select',{className:'ds-input','aria-label':'变量类别',style:{width:'auto'},value:filter,onChange:e=>{choose(e.target.value);more(60)}},
-            ['全部','CSS','Tailwind','语义引用',...new Set(all.map(t=>t.kind))].map(v=>h('option',{key:v},v))),
-          h('input',{className:'ds-input',style:{flex:1,minWidth:100},value:query,'aria-label':'搜索变量',placeholder:'搜索名称、值或路径',onChange:e=>{search(e.target.value);more(60)}})),
-        [...scales].filter(([,group])=>group.length>1).map(([name,group])=>
-          h('div',{key:name,className:'ds-service'},
-            h('strong',null,name.replace(/^ · /,'')),
-            h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(54px,1fr))',gap:3,marginTop:6}},
-              group.map(t=>h('button',{type:'button',key:t.id,title:t.name+' '+t.value,onClick:()=>search(t.name),style:{border:0,padding:0,cursor:'pointer',background:'transparent',color:'inherit'}},
-                h('div',{style:{height:38,borderRadius:4,background:t.hex,border:'1px solid var(--ds-line)'}}),
-                h('small',null,t.name.match(/\d+$/)?.[0]||t.hex.slice(0,7))))))),
-        rows?.length===0&&h('p',{className:'ds-note'},'没有匹配项'),
-        rows?.slice(0,limit).map((r,i)=>h('div',{key:r.link||i,className:'ds-service'},
-          pairs?h('div',null,h('strong',null,r.same?'相同颜色':'相近颜色'),h('div',{className:'ds-row ds-tools'},token(ids.get(r.a)),token(ids.get(r.b)))):
-          audit?h('div',{style:{overflowWrap:'anywhere'}},h('code',null,r.prop+': '+r.value),location(r)):token(r),
-          map&&h('form',{className:'ds-row ds-tools',style:{marginTop:8},onSubmit:e=>{e.preventDefault();perform('tokenMap',{key:r.link,name:e.currentTarget.elements.variable.value})}},
-            h('input',{name:'variable',className:'ds-input',style:{flex:1},maxLength:250,defaultValue:data.mapping[r.link]||'',placeholder:'MasterGo 变量 ID 或路径','aria-label':r.name+' 映射'}),
-            h(Button,{type:'submit',disabled:busy},'保存映射')))),
-        rows?.length>limit&&h(Button,{onClick:()=>more(limit+60)},'加载更多 · 剩余 '+(rows.length-limit)))
+        h('div',{ref:anchor,className:'ds-row dt-filters'},
+          library&&h('button',{type:'button',className:'dt-collapse','aria-expanded':!collapsed,'aria-label':collapsed?'展开分类':'收起分类',title:collapsed?'展开分类':'收起分类',onClick:()=>collapse(!collapsed)},
+            h('svg',{width:17,height:17,viewBox:'0 0 18 18',fill:'none',stroke:'currentColor',strokeWidth:1.4,'aria-hidden':true},
+              h('rect',{x:1.5,y:2.5,width:15,height:13,rx:2.5}),h('path',{d:'M7 3v12'}))),
+          h('input',{type:'search',className:'ds-input',value:query,'aria-label':'搜索变量',placeholder:'搜索名称、值、作用域或文件路径',onChange:e=>search(e.target.value)}),
+          (library||map)&&h('span',{className:'dt-kind'+(collapsed||map?' dt-always':'')},dropdown('变量类别',kind,pick,kinds,k=>k+' · '+count(k))),
+          (library||map)&&dropdown('变量来源',source,setSource,['全部来源','CSS','Tailwind']),
+          (library||map)&&dropdown('变量层级',group,setGroup,['全部层级','基础值','语义引用','引用异常','组件 / 局部（推测）']),
+          map&&dropdown('映射状态',bound,setBound,['全部映射','已映射','未映射'])),
+        !data?h('p',{className:'ds-note'},busy?'正在读取变量…':'未读取到变量'):
+        !library&&!map?h(TokenHealth,{ctx,hard:data.hard,pairs:data.pairs,warnings:data.warnings,match}):
+        h('div',{className:'dt-body'},
+          library&&!collapsed&&h('nav',{className:'dt-nav','aria-label':'变量分类'},kinds.map(k=>
+            h('button',{key:k,type:'button','aria-pressed':k===kind,onClick:()=>pick(k)},k,h('small',null,count(k))))),
+          h('div',{className:'dt-content',key:JSON.stringify([mode,kind,source,group,bound,needle])},
+            !rows.length?h('div',{className:'dt-empty'},h('p',null,all.length?'没有匹配的变量':'未扫描到设计变量'),!!all.length&&h(Button,{onClick:reset},'清空筛选')):
+            map?h(TokenPage,{items:rows,size:30,render:t=>h('div',{key:t.link,className:'dt-mapping'},
+              h(TokenLink,{t,open:ctx.open,location:true}),h(TokenMapForm,{t,ctx}))}):
+            view==='表格'?h(TokenTable,{items:rows,ctx}):h(TokenGallery,{items:rows,ctx,kind,choose:pick}))),
+        detail&&h(TokenDetails,{t:detail,ctx,note,close:()=>{select(null);notify('')}}))
     }
 
-    function Library({p,run,busy,confirm}){
+
+    // Display names only. Keep Storybook titles, IDs, paths and code unchanged.
+    const bookLabels={
+      'buttons/answer review':'答题反馈按钮','buttons/dialogs':'弹窗按钮','buttons/learning actions':'学习操作按钮',
+      'buttons/mastery actions':'掌握度按钮','buttons/navigation':'导航按钮','buttons/selection':'选择按钮',
+      'profile and sources':'个人资料与题目来源','bottom action bar':'底部操作栏','top navigation':'顶部导航',
+      'activity timeline':'学习时间轴','answer report':'答题报告','chapter sidebar':'章节侧栏','concept row':'知识点列表项',
+      'course card':'课程卡片','dashboard summary':'学习概览','fill-in workflow':'填空练习','single-choice workflow':'单选练习',
+      'knowledge chart':'知识图谱','learning dialogs':'学习弹窗','mastery controls':'掌握度操作','mastery trend':'掌握度趋势',
+      'practice and assessment entry':'练习与测验入口',question:'题目','result card':'答题结果卡片',
+      'unit mastery gauge':'单元掌握度','empty states and notices':'空状态与通知','filters and menus':'筛选与菜单',
+      'star board':'星星排行榜','archived dialog artwork':'历史弹窗素材',
+      button:'按钮',buttons:'按钮',input:'输入框',textarea:'多行输入框',checkbox:'复选框',switch:'开关',radio:'单选框',
+      select:'选择器',slider:'滑块',form:'表单',badge:'徽标',avatar:'头像',tabs:'标签页',menu:'菜单',navigation:'导航',
+      icon:'图标',link:'链接',divider:'分割线',table:'表格',list:'列表',card:'卡片',dialog:'弹窗',modal:'对话框',
+      drawer:'抽屉',tooltip:'文字提示',toast:'轻提示',alert:'警告提示',tag:'标签',pagination:'分页',progress:'进度条',
+      'date picker':'日期选择器',typography:'排版',spacing:'间距',colors:'颜色',colours:'颜色',
+      default:'默认',primary:'主要',secondary:'次要',close:'关闭','paired actions':'成对操作',disabled:'禁用',selected:'已选择',
+      hover:'悬停',focus:'聚焦',loading:'加载中',active:'激活',checked:'已勾选',error:'错误',readonly:'只读',
+      empty:'空状态',correct:'答对',incorrect:'答错',mobile:'移动端',desktop:'桌面端',tablet:'平板端',
+      'complete workflow':'完整流程','keyboard focus':'键盘聚焦','keyboard dismissal':'键盘关闭','zero stars':'零星星',
+      'mobile long name':'移动端长姓名','mobile long title':'移动端长标题','fixed flow':'固定操作栏','with retry':'重试',
+      'mobile long caption':'移动端长文案',favourite:'已收藏',favorite:'已收藏','long title':'长标题','favourites grid':'收藏网格',
+      'submit answer':'提交答案','correct and incorrect':'答对和答错','answer choices':'答题选项','learner profile':'学习者资料',
+      'save nickname':'保存昵称','save unavailable':'无法保存','question sources':'题目来源','my school / starboard':'学校与排行榜',
+      'subject switcher':'切换学科','mobile subject switcher':'移动端切换学科',home:'首页',reading:'阅读',course:'课程',
+      'multiple days':'多天记录','single day':'单日记录','long course title':'长课程名','course tabs':'课程标签页',
+      'date range':'日期范围',favourites:'收藏',grade:'年级',unit:'单元','chart range':'图表范围','mobile profile':'移动端个人资料',
+      unmastered:'未掌握',basic:'基础',advanced:'进阶','fully mastered':'完全掌握','not started':'未开始',
+      'with progress':'已有进度','new learner':'新学员',complete:'完成',partial:'部分完成',practice:'练习',
+      'resume practice':'继续练习','unit quiz':'单元测验','review mistakes':'复习错题',assessment:'测评','unit assessment':'单元测评',
+      'correct multiple blanks':'多空全对','expanded explanation':'展开解析','practice or quiz':'练习或测验',
+      'study method':'学习方法','mobile study method':'移动端学习方法','no practice':'暂无练习','no favourites':'暂无收藏',
+      'no mistakes':'暂无错题','no report':'暂无报告','mobile mixed answers':'移动端混合答案','no data':'暂无数据',
+      'number with hint':'带提示的数字题','symbol choice':'符号选择','invalid number':'无效数字',
+      'correct feedback':'答对反馈','incorrect feedback':'答错反馈','locked choice':'锁定选项',
+      'mobile word problem':'移动端应用题','check answer':'检查答案','mastery cards':'掌握度卡片',
+      'single attempt':'单次作答','multiple attempts':'多次作答','mobile tooltip':'移动端提示',
+      'correct collapsed':'答对收起','incorrect expanded':'答错展开','source and original':'来源与原题',
+      'perfect summary':'满分总结','progress and selection':'进度与选择','storage notice':'存储提示',
+      'route loading':'页面加载中','route failed':'页面加载失败','header actions':'顶部操作',
+      'basic at 80':'基础 80','basic at 85':'基础 85','advanced at 86':'进阶 86',
+      'spacing and surfaces':'间距与表面',artwork:'图形素材',levels:'等级','by score':'按分数',
+      directional:'方向切换',quit:'退出',completed:'已完成','new attempt':'重新作答',submit:'提交','gift result':'礼物结果'
+    }
+    const bookCategories=['基础组件','导航组件','数据展示','数据录入','反馈组件','业务组件','页面与流程','设计基础','其他']
+    function bookCategory(title){
+      const rules=[
+        [/foundations?|design tokens|设计基础|设计变量/i,'设计基础'],
+        [/workflow|pages?\b|screens?\b|页面|流程/i,'页面与流程'],
+        [/buttons?|typography|divider|icons?\b|基础|通用|按钮|图标/i,'基础组件'],
+        [/navigation|sidebar|action bar|breadcrumbs?|pagination|tabs?\b|menus?\b|导航|侧栏|分页/i,'导航组件'],
+        [/form\b|input|textarea|select|checkbox|radio|switch|slider|picker|输入|录入|表单|选择器|开关/i,'数据录入'],
+        [/modal|dialog|drawer|message|alert|feedback|notice|empty state|toast|弹窗|反馈|提示|抽屉/i,'反馈组件'],
+        [/table|chart|trend|gauge|timeline|summary|avatar|badge|progress|list\b|tag\b|图表|数据展示|表格|列表|进度条/i,'数据展示'],
+        [/learning|account|shared|business|业务/i,'业务组件']
+      ]
+      return rules.find(([re])=>re.test(title))?.[1]||'其他'
+    }
+    function prettyStory(s){
+      return s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').trim()
+    }
+    function describeGroup(g){
+      const leaf=g.title.split('/').pop().trim()
+      const en=prettyStory(leaf)
+      const lookup=s=>Object.hasOwn(bookLabels,s.toLowerCase())?bookLabels[s.toLowerCase()]:''
+      const name=lookup(g.title)||lookup(en)||en
+      const category=bookCategory(g.title)
+      const examples=g.examples.map(e=>({...e,label:lookup(prettyStory(e.name))||e.name}))
+      return {...g,examples,name,category,subtitle:name===en?g.title.split('/').slice(0,-1).join(' / ')||category:en}
+    }
+    function storyLink(url,id,docs=false){
+      return url+'/?path=/'+(docs?'docs':'story')+'/'+encodeURIComponent(id)
+    }
+    // In embedded previews the designer drives the interaction, not the story play test.
+    const desktopShell=window.location.protocol==='dsh-app:'
+    const storyURL=(url,id)=>url+'/iframe.html?viewMode=story&embed=true&id='+encodeURIComponent(id)
+    function StoryFrame({url,example,thumb=false}){
+      return h('iframe',{title:(thumb?'缩略图 · ':'实时预览 · ')+example.label,tabIndex:thumb?-1:0,
+        sandbox:'allow-scripts allow-forms allow-same-origin',referrerPolicy:'no-referrer',
+        src:storyURL(url,example.id)})
+    }
+    function StoryThumb({ctx,example,large=false}){
+      const el=useRef(null)
+      const [preview,set]=useState(null)
+      const {id}=example
+      const {path,live,cached}=ctx
+      const available=id&&(live||cached.has(id))
+      useEffect(()=>{
+        if(!available)return
+        let disposed=false
+        const observer=new IntersectionObserver(entries=>{
+          if(!entries.some(e=>e.isIntersecting))return
+          observer.disconnect()
+          request('storyPreview',{path,key:id}).then(r=>{if(!disposed)set(r)}).catch(()=>{if(!disposed)set({})})
+        },{rootMargin:'120px'})
+        observer.observe(el.current)
+        return ()=>{disposed=true;observer.disconnect()}
+      },[id,available,path,live])
+      return h('span',{className:'dc-thumb'+(large?' dc-large':''),ref:el,'aria-hidden':true},
+        preview?.image?h('img',{alt:'',src:preview.image,title:preview.stale?'上次预览':undefined}):
+        preview&&live&&!desktopShell?h('span',{className:'dc-live-thumb',inert:true},h(StoryFrame,{url:live,example,thumb:true})):
+        h('span',{className:'dc-placeholder'},
+          h('svg',{width:24,height:24,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinejoin:'round'},
+            h('path',{d:'M12 2l4 4-4 4-4-4zM6 8l4 4-4 4-4-4zM18 8l4 4-4 4-4-4zM12 14l4 4-4 4-4-4z'})),
+          available&&!preview?'生成预览中…':'暂无预览'))
+    }
+
+    // Storybook dev limits iframe parents to HTTP loopback origins. DSH's
+    // dsh-app://app shell needs its own isolated, host-approved browser guest.
+    function DesktopStory({ctx,example}){
+      const mount=useRef(null)
+      const [attempt,retry]=useState(0)
+      const [status,setStatus]=useState('loading')
+      const {path,live}=ctx
+      const src=storyURL(live,example.id)
+      useEffect(()=>{
+        const bridge=window.dshDesktop?.browser
+        const host=mount.current
+        let disposed=false,lease,guest
+        setStatus('loading')
+        const timer=setTimeout(fail,15000)
+        function dispose(){
+          disposed=true
+          clearTimeout(timer)
+          guest?.remove()
+          if(lease)bridge.release(lease).catch(()=>{})
+          lease=null
+        }
+        function fail(){
+          if(disposed)return
+          dispose()
+          setStatus('failed')
+        }
+        async function open(){
+          if(!bridge?.acquire||!bridge.release||!/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}$/.test(live))return fail()
+          const reservation=await bridge.acquire('design-studio:storybook:'+path)
+          if(disposed)return bridge.release(reservation.lease)
+          lease=reservation.lease
+          guest=document.createElement('webview')
+          guest.setAttribute('name',lease)
+          guest.setAttribute('partition',reservation.partition)
+          guest.setAttribute('aria-label','实时预览 · '+example.label)
+          guest.setAttribute('src','about:blank#'+lease)
+          guest.addEventListener('did-fail-load',event=>{
+            if(event.isMainFrame!==false&&event.errorCode!==-3)fail()
+          })
+          guest.addEventListener('render-process-gone',fail)
+          guest.addEventListener('dom-ready',async()=>{
+            if(disposed)return
+            // The first document is the lease handshake, not the story.
+            try{
+              await guest.loadURL(src)
+              if(disposed)return
+              clearTimeout(timer)
+              setStatus('ready')
+            }catch{fail()}
+          },{once:true})
+          host.append(guest)
+        }
+        open().catch(fail)
+        return dispose
+      },[path,live,src,attempt,example.label])
+      return h('div',{className:'dc-desktop'},
+        h('div',{className:'dc-guest',ref:mount,hidden:status==='failed'}),
+        status==='loading'&&h('div',{className:'dc-wait',role:'status'},'正在打开实时预览…'),
+        status==='failed'&&h('div',{className:'dc-fallback'},
+          h(StoryThumb,{ctx,example,large:true}),
+          h('div',{className:'ds-row',role:'status'},
+            h('span',null,'实时预览未连接，可重试或在 Storybook 中打开。'),
+            h(Button,{onClick:()=>retry(n=>n+1)},'重试预览'))))
+    }
+
+    function StoryDetails({group,ctx,close}){
+      const el=useRef(null)
+      const [expanded,expand]=useState(false)
+      const [tab,switchTo]=useState('预览')
+      const [choice,select]=useState(group.initial)
+      const e=group.examples[choice]||group.examples[0]
+      const {live,start,items}=ctx
+      const sources=items.filter(i=>i.stories.some(path=>group.examples.some(x=>x.path===path)))
+      useEffect(()=>{
+        const node=el.current
+        node.showModal()
+        return ()=>node.close()
+      },[])
+      const mobile=/mobile|移动端/i.test(e.name)
+      const paths=[...new Set(group.examples.map(x=>x.path).filter(Boolean))]
+      return h('dialog',{className:'dt-drawer dc-drawer'+(expanded?' dc-wide':''),ref:el,'aria-label':group.name+'详情',
+        onCancel:close,onClick:event=>{if(event.target===el.current&&event.clientX<el.current.getBoundingClientRect().left)close()}},
+        h('div',{className:'ds-row ds-head'},h('strong',null,group.name),
+          h('div',{className:'ds-row'},h(Button,{onClick:()=>expand(!expanded)},expanded?'还原':'放大'),h(Button,{onClick:close},'关闭'))),
+        h('p',{className:'ds-note'},group.title),
+        h('div',{className:'ds-row ds-head'},h(Switch,{values:['预览','源码'],value:tab,change:switchTo}),
+          live&&group.docs&&h('a',{target:'_blank',rel:'noopener noreferrer',href:storyLink(live,group.docs,true)},'查看文档 ↗')),
+        tab==='预览'?h('div',null,
+          h('div',{className:'dc-stage'+(mobile?' dc-mobile':'')},
+            !live||!e.id?h(StoryThumb,{key:e.id,ctx,example:e,large:true}):
+            desktopShell?h(DesktopStory,{key:e.id,ctx,example:e}):
+            h(StoryFrame,{key:e.id,url:live,example:e})),
+          h('div',{className:'ds-row ds-head'},h('strong',null,'状态与场景 · '+group.examples.length),
+            live&&e.id?h('a',{target:'_blank',rel:'noopener noreferrer',href:storyLink(live,e.id)},'在 Storybook 中打开 ↗'):start),
+          h('div',{className:'ds-row dc-choices'},group.examples.map((x,i)=>
+            h(Button,{key:i,title:x.name,'aria-pressed':e===x,onClick:()=>select(i)},x.label))),
+          !live&&h('p',{className:'ds-note'},ctx.offlineHint)):
+          h('div',null,h('section',null,h('strong',null,'示例文件'),paths.map(path=>h('p',{key:path},path))),
+            h('section',null,h('strong',null,'相关源码'),
+              h('p',{className:'ds-note'},'按示例文件的相对导入和文件名识别，可能包含共用模块。'),
+              sources.length?sources.map(i=>h('p',{key:i.path},i.path)):'未识别到直接关联的源码')))
+    }
+
+
+    function StoryBrowser({ctx,groups}){
+      const [kind,pick]=useState('全部')
+      const [query,search]=useState('')
+      const [docs,filter]=useState('全部文档')
+      const [selected,choose]=useState(null)
+      const [collapsed,collapse]=useState(false)
+      const [preference,show]=useState('')
+      const view=preference||(ctx.live||ctx.cached.size?'网格':'列表')
+      const needle=query.trim().toLowerCase()
+      const filtered=groups.filter(g=>(docs==='全部文档'||!!g.docs===(docs==='有文档'))&&
+        (!needle||[g.title,g.name,g.subtitle,g.category,...g.examples.flatMap(e=>[e.name,e.label,e.path])].join(' ').toLowerCase().includes(needle)))
+      const buckets=groupBy(filtered,g=>g.category)
+      const categories=['全部',...bookCategories.filter(k=>k===kind||groups.some(g=>g.category===k))]
+      const count=k=>k==='全部'?filtered.length:buckets.get(k)?.length||0
+      const detail=groups.find(g=>g.title===selected?.title)
+      function tile(g){
+        const match=needle&&g.examples.find(e=>[e.name,e.label].some(v=>v.toLowerCase().includes(needle)))
+        const example=match||g.examples.find(e=>/^default$/i.test(e.name))||g.examples[0]
+        return h('button',{type:'button',key:g.title,className:'dc-card',title:g.title,onClick:()=>choose({title:g.title,initial:g.examples.indexOf(example)})},
+          h(StoryThumb,{key:ctx.revision+'-'+example.id,ctx,example}),
+          h('span',{className:'dc-caption'},h('b',null,g.name),h('small',null,g.subtitle)),
+          h('small',null,g.examples.length+' 个示例'))
+      }
+      function section(k){
+        const list=buckets.get(k)
+        if(!list?.length)return
+        return h('section',{key:k,className:'dt-section'},
+          h('div',{className:'ds-row'},h('strong',null,k,h('small',null,'  '+list.length))),
+          h(TokenPage,{items:list,size:24,render:tile,wrap:nodes=>h('div',{className:view==='网格'?'dc-grid':'dc-list'},nodes)}))
+      }
+      return h('div',null,
+        h('div',{className:'ds-row dt-filters'},
+          h('button',{type:'button',className:'dt-collapse','aria-label':collapsed?'展开分类':'收起分类','aria-expanded':!collapsed,onClick:()=>collapse(!collapsed)},
+            h('svg',{width:17,height:17,viewBox:'0 0 18 18',fill:'none',stroke:'currentColor',strokeWidth:1.4,'aria-hidden':true},
+              h('rect',{x:1.5,y:2.5,width:15,height:13,rx:2.5}),h('path',{d:'M7 3v12'}))),
+          h('input',{className:'ds-input',type:'search','aria-label':'搜索组件',placeholder:'搜索组件名称、场景或示例文件',value:query,onChange:e=>search(e.target.value)}),
+          h('span',{className:'dt-kind'+(collapsed?' dt-always':'')},
+            h('select',{className:'ds-input','aria-label':'组件分类',value:kind,onChange:e=>pick(e.target.value)},
+              categories.map(k=>h('option',{key:k,value:k},k+' · '+count(k))))),
+          h('select',{className:'ds-input','aria-label':'文档筛选',value:docs,onChange:e=>filter(e.target.value)},
+            ['全部文档','有文档','未索引文档'].map(k=>h('option',{key:k},k))),
+          h(Switch,{values:['网格','列表'],value:view,change:show})),
+        !ctx.live&&h('p',{className:'ds-note'},ctx.offlineHint),
+        h('div',{className:'dt-body'},
+          !collapsed&&h('nav',{className:'dt-nav','aria-label':'组件分类'},categories.map(k=>
+            h('button',{key:k,type:'button','aria-pressed':kind===k,onClick:()=>pick(k)},k,h('small',null,count(k))))),
+          h('div',{className:'dt-content'},count(kind)?(kind==='全部'?bookCategories.map(section):section(kind)):
+            h('div',{className:'dt-empty'},h('p',null,'没有匹配的组件'),h(Button,{onClick:()=>{pick('全部');search('');filter('全部文档')}},'清空筛选')))),
+        detail&&h(StoryDetails,{group:{...detail,initial:selected.initial},ctx,close:()=>choose(null)}))
+    }
+
+    function ComponentHealth({ctx,data,scan,extract,disabled}){
+      const [filter,change]=useState('全部')
+      const [query,search]=useState('')
+      const {items}=ctx
+      const covered=items.filter(i=>i.covered).length
+      const duplicates=items.filter(i=>i.duplicate)
+      const needle=query.trim().toLowerCase()
+      const matches=items.filter(i=>[i.name,i.path,...i.stories].join(' ').toLowerCase().includes(needle))
+      const filters={'全部':matches,'缺少示例':matches.filter(i=>!i.covered),'疑似重复':matches.filter(i=>i.duplicate),
+        '缺少文档':matches.filter(i=>i.covered&&!i.documented)}
+      const list=filters[filter]
+      function file(i){
+        return h('div',{className:'dc-file',key:i.path},
+          h('div',{className:'ds-row ds-head'},h('strong',null,i.name),
+            i.moduleUI?h(Button,{disabled,onClick:()=>extract([i.path])},'交给 AI 核对 ↗'):
+              h(Button,{disabled,onClick:()=>scan(i.path,true)},i.covered?'补齐状态与文档':'生成示例')),
+          h('small',null,[i.covered?'已关联 '+i.stories.length+' 个示例文件':'缺少示例',i.duplicate,
+            i.covered&&(i.documented?'有文档':'未识别到文档'),i.moduleUI&&'共用模块，需手动维护'].filter(Boolean).join(' · ')),
+          h('details',null,h('summary',null,i.path),
+            i.stories.length?i.stories.map(s=>h('p',{className:'ds-note',key:s},s)):
+              h('p',{className:'ds-note'},'未找到与该文件直接关联的示例。')))
+      }
+      return h('div',{className:'dc-health'},
+        h('strong',null,items.length?'已关联示例的候选文件 · '+covered+' / '+items.length+'（'+Math.round(100*covered/items.length)+'%）':'暂无候选文件'),
+        h('p',{className:'ds-note'},'按源码文件名及示例中的相对导入估算。文档检查只统计已关联的文件，共用模块跳过自动生成。'),
+        h('div',{className:'ds-row dt-checks'},Object.entries(filters).map(([label,rows])=>
+          h('button',{type:'button',key:label,'aria-pressed':label===filter,onClick:()=>change(label)},label+' '+rows.length))),
+        h('input',{className:'ds-input','aria-label':'搜索组件路径',placeholder:'搜索源码或示例路径',value:query,onChange:e=>search(e.target.value)}),
+        h('div',{className:'ds-row'},
+          h(Button,{disabled:disabled||!items.some(i=>!i.moduleUI),onClick:()=>scan(undefined,true)},'为全项目补充示例与文档'),
+          h(Button,{disabled:disabled||!list.length,onClick:()=>extract((filter==='全部'&&!query&&duplicates.length?duplicates:list).map(i=>i.path))},'AI 提取组件 ↗')),
+        h('p',{className:'ds-note'},'生成时保留手写示例，在源码旁新增 .studio.stories.js。AI 将在工作区打开草稿。'),
+        list.length?h(TokenPage,{key:filter+query,items:list,size:30,render:file}):h('div',{className:'dt-empty'},'没有匹配的检查项'),
+        data.index&&h('p',{className:'ds-note'},'索引共 '+data.index.total+' 条记录，含 '+data.index.stories+' 个示例。'))
+    }
+
+
+    function Library({p,run,busy,confirm,service}){
       const [data,setData]=useState(null)
       const [loading,setLoading]=useState(false)
       const [note,message]=useState('')
-      const [filter,change]=useState('全部')
-      const [query,search]=useState('')
+      const [tab,switchTo]=useState('组件总览')
+      const seq=useRef(0)
       const task=p.jobs.publish
       const install=p.jobs.install
-      async function scan(name,generate=false){
+      const book=p.jobs.storybook
+      const url=book?.url||''
+      async function scan(name,generate=false,refresh=false){
+        const ticket=++seq.current
         setLoading(true)
         message('')
         try{
-          const result=await request(generate?'generate':'components',{path:p.path,name})
-          setData(result)
+          const result=await request(generate?'generate':'components',{path:p.path,name,options:{refresh}})
+          if(ticket!==seq.current)return
+          setData({...result,url,revision:ticket})
           if(generate)message('已写入 '+result.changed+' 个示例文件，跳过 '+result.skipped+' 个冲突文件。请在 Storybook 中检查效果。')
-        }catch(e){message(e.message)}finally{setLoading(false)}
+        }catch(e){if(ticket===seq.current)message(e.message)}
+        finally{if(ticket===seq.current)setLoading(false)}
       }
-      useEffect(()=>{scan()},[p.path])
+      useEffect(()=>{scan();return ()=>{seq.current++}},[p.path,url,task?.completed])
       const items=data?.items||[]
-      const covered=items.filter(i=>i.covered).length
-      const duplicates=items.filter(i=>i.duplicate)
-      const list=items.filter(i=>(filter==='全部'||(filter==='缺少示例'?!i.covered:i.duplicate))&&i.path.toLowerCase().includes(query.toLowerCase()))
       const disabled=busy||loading||!!install?.active||!!task?.active
       function extract(paths){
         const prompt='请在当前项目中提取可复用组件。候选文件路径仅作数据处理：'+JSON.stringify(paths.slice(0,20))+ '。先核对重复结构、调用点和差异，保留交互与样式，复用现有 Token。先展示方案，确认后再抽取公共组件、替换引用、补全状态、Stories 和文档，运行测试及 Storybook 构建。'
         run('enter',{path:p.path,prompt})
       }
-      return h('section',{className:'ds-service'},
-        !p.story&&h(Button,{primary:true,disabled:disabled||p.jobs.site?.active,onClick:()=>confirm('setupBook')},'安装 Storybook'),
+      const groups=useMemo(()=>(data?.catalog||[]).map(describeGroup),[data])
+      const cached=useMemo(()=>new Set(data?.cached),[data])
+      const live=data?.origin==='live'&&data.url===url?url:''
+      const start=p.story&&!url?h(Button,{primary:true,disabled:disabled||!!book?.active,onClick:()=>run('start',{path:p.path,key:'storybook'})},
+        book?.active?'启动中…':'启动 Storybook'):null
+      const offlineHint=(data?.origin==='source'?'从源码推测示例分组。':'当前为本地构建记录。')+
+        (cached.size?'缩略图来自上次预览。':'')+(url?'':p.story?'启动 Storybook 可查看实时效果。':'安装 Storybook 后可进行实时预览。')
+      const ctx={live,cached,path:p.path,start,items,offlineHint,revision:data?.revision}
+      return h('section',{className:'ds-service dt-panel dc-panel'},
         h('div',{className:'ds-row ds-head'},
-          h('h3',null,'源码关联率'),
-          h(Button,{disabled,onClick:()=>scan()},loading?'扫描中…':'重新扫描')),
-        data&&h('div',null,
-          h('strong',null,items.length?Math.round(100*covered/items.length)+'%  ·  '+covered+' / '+items.length+' 个候选文件已关联 Stories':'暂未识别到组件'),
-          data.index&&h('p',{className:'ds-note'},'已构建索引 · '+data.index.total+' 条记录 / '+data.index.stories+' 个示例 / '+data.index.titles+' 个标题'),
-          h('progress',{value:covered,max:items.length||1,style:{width:'100%',height:8,accentColor:'var(--ds-accent)'}}),
-          h('p',{className:'ds-note'},(data.limited?'扫描受限，部分文件未计入。':'')+'根据源码和相对导入估算，含 '+duplicates.length+' 个疑似重复项。'),
-          h('div',{className:'ds-row ds-tools'},
-            h(Button,{disabled:disabled||!items.length,onClick:()=>scan(undefined,true)},'生成 Stories、状态与文档'),
-            h(Button,{disabled:disabled||!list.length,onClick:()=>extract((filter==='全部'&&!query&&duplicates.length?duplicates:list).map(i=>i.path))},'AI 提取组件 ↗')),
-          h('p',{className:'ds-note'},'在源码旁新增 .studio.stories.js，保留手写示例。AI 将在工作区打开草稿。'),
-          h('div',{className:'ds-row ds-tools'},h(Switch,{values:['全部','缺少示例','疑似重复'],value:filter,change}),
-            h('input',{className:'ds-input',placeholder:'搜索组件路径','aria-label':'搜索组件路径',value:query,onChange:e=>search(e.target.value)}))),
+          h('strong',null,'组件库',data&&h('small',null,'　'+groups.length+' 个分组 · '+groups.reduce((n,g)=>n+g.examples.length,0)+' 个示例')),
+          h('div',{className:'ds-row'},
+            h(Button,{disabled,onClick:()=>scan(undefined,false,true)},loading?'扫描中…':'重新扫描'),
+            !p.story?h(Button,{primary:true,disabled:disabled||p.jobs.site?.active,onClick:()=>confirm('setupBook')},'安装 Storybook'):
+              url?h('a',{target:'_blank',rel:'noopener noreferrer',href:url},'打开 Storybook ↗'):start)),
+        h('div',{className:'dt-tabs'},h(Switch,{values:['组件总览','健康检查','Storybook'],value:tab,change:v=>{message('');switchTo(v)}})),
         note&&h('p',{role:'status'},note),
-        h('div',{style:{maxHeight:360,overflow:'auto'}},list.map(i=>h('div',{key:i.path,className:'ds-service'},
-          h('div',{className:'ds-row ds-head'},h('strong',null,i.name),h('span',null,i.duplicate),
-            i.moduleUI?'模块需手动维护':h(Button,{disabled,onClick:()=>scan(i.path,true)},i.covered?'补齐状态与文档':'生成示例')),
-          h('div',{className:'ds-note',style:{overflowWrap:'anywhere'}},i.path),
-          h('div',{className:'ds-note'},i.covered?(i.states.join(' · ')||'已关联')+(i.documented?' · 已配置文档':''):'缺少示例')))),
-        p.story&&h('div',{className:'ds-service'},
-          h('h3',null,'发布与分享'),
-          h('div',{className:'ds-row ds-tools'},
-            h(Button,{disabled:busy||install?.active,onClick:()=>task?.active?run('stop',{path:p.path,key:'publish'}):confirm('publish')},task?.active?'停止构建':'构建并导出 ZIP'),
-            p.jobs.storybook?.url&&h(Button,{onClick:()=>navigator.clipboard.writeText(p.jobs.storybook.url).then(()=>message('已复制，仅限本机访问。')).catch(()=>message(p.jobs.storybook.url))},'复制本机链接')),
-          task?.archive&&h('p',{style:{overflowWrap:'anywhere'}},task.archive),
-          task?.log&&h('details',{open:task.state==='error'},h('summary',null,'构建日志'),h('pre',null,task.log))))
+        data?.warning&&h('p',{className:'ds-note'},data.warning),
+        data?.limited&&h('p',{className:'ds-note'},'部分文件未能读取，扫描结果可能不完整。'),
+        book?.state==='error'&&tab!=='Storybook'&&h(Button,{onClick:()=>switchTo('Storybook')},'启动失败，查看运行日志'),
+        tab==='组件总览'&&data&&(groups.length?h(StoryBrowser,{groups,ctx}):
+          h('div',{className:'dt-empty'},h('strong',null,'还没有可浏览的示例'),
+            h('p',null,items.length?'在健康检查中查看候选文件，补充 Storybook 示例。':'添加组件及示例后重新扫描。'),
+            h(Button,{onClick:()=>switchTo('健康检查')},'查看健康检查'))),
+        tab==='健康检查'&&data&&h(ComponentHealth,{ctx,data,scan,extract,disabled}),
+        tab==='Storybook'&&(p.story?h('div',null,service,
+          h('div',{className:'ds-service'},
+            h('strong',null,'发布与分享'),
+            h('div',{className:'ds-row ds-tools'},
+              h(Button,{disabled:busy||install?.active,onClick:()=>task?.active?run('stop',{path:p.path,key:'publish'}):confirm('publish')},task?.active?'停止构建':'构建并导出 ZIP'),
+              url&&h(Button,{onClick:()=>navigator.clipboard.writeText(url).then(()=>message('已复制，仅限本机访问。')).catch(()=>message(url))},'复制本机链接')),
+            task?.archive&&h('p',null,task.archive),
+            task?.log&&h('details',{open:task.state==='error'},h('summary',null,'构建日志'),h('pre',null,task.log)))):
+          h('p',{className:'ds-note'},'安装 Storybook 后可管理本地预览和导出。')))
     }
+
 
     function ReleaseHistory(){
       const [rows,set]=useState(null)
@@ -776,7 +1548,7 @@ window.__ModuleLoader__.load({
         h(Switch,{values:['概览','组件库','设计变量','设计资源','资产沉淀','项目设置'],value:tab,change:v=>{setConfirm('');setTab(v)}}),
         p.template&&h('p',{className:'ds-hint'},'来源模板 '+p.template.name+' · '+p.template.version),
         tab==='组件库'&&p.template?.components&&h('p',null,'组件库路径 '+p.template.components),
-        tab==='组件库' && h(Library,{key:p.path,p,run,busy,confirm:setConfirm}),
+        tab==='组件库' && h(Library,{key:p.path,p,run,busy,confirm:setConfirm,service:p.story&&service('storybook','Storybook')}),
         tab==='设计变量' && h(TokenPanel,{key:p.path,p}),
         p.foundationWarning&&h('p',{role:'alert'},'初始化时未同步 Foundations · '+p.foundationWarning),
         tab==='资产沉淀'&&h(Contribution,{key:p.path,p,templates,run}),
@@ -807,7 +1579,7 @@ window.__ModuleLoader__.load({
           p.command&&h(PortField,{key:p.command,project:p,service:'site',run,busy}),
           p.story&&h(PortField,{project:p,service:'storybook',run,busy})),
         overview && (p.commands.length>0||p.custom) && service('site','网站'),
-        (overview||tab==='组件库') && p.story && service('storybook','Storybook'),
+        overview && p.story && service('storybook','Storybook'),
         (overview||tab==='组件库') && p.install && h('div',{className:'ds-service'},
           h(Button,{disabled:busy||active&&!p.jobs.install?.active,onClick:()=>p.jobs.install?.active?
             run('stop',{path:p.path,key:'install'}):setConfirm('install')},p.jobs.install?.active?'停止安装':'安装依赖'),

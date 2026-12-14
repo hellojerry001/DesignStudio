@@ -1,3 +1,4 @@
+import { listenMcp } from "./mcp-bridge.js"
 import { registerProjects } from './projects.js'
 import { mkdirSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
@@ -67,7 +68,9 @@ export function registerFolder(ctx) {
     },
   })
   const closeProjects = registerProjects(ctx, database, directory)
+  const stopMcp = listenMcp(directory, closeProjects.execute)
   return () => {
+    stopMcp()
     closeProjects()
     dispose()
     db?.close()

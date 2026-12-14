@@ -1,0 +1,42 @@
+<evaluation>
+  <qa_pair>
+    <question>查找 demo 项目，核对它关联的团队模板，返回设备和版本号，以斜杠连接。</question>
+    <answer>pc/1.0.0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>找出 demo 中提供 Disabled 场景的示例，反查它关联的源文件，只返回源文件的项目相对路径。</question>
+    <answer>button.js</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>在 demo 中找出已关联文档的按钮源文件，根据其关联的 Story 文件查组名和该组的场景数量，用空格分隔。</question>
+    <answer>Components/Button 2</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>在 demo 中排除按钮所属组后，仅剩的 Storybook 组及其示例名称是什么？用空格分隔。</question>
+    <answer>Foundations/Tokens Base</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>核对 demo 的变量审计和颜色列表，返回颜色变量的原始 CSS 值及相近色对数，用空格分隔。</question>
+    <answer>#2461ce 0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>查找 demo 的圆角和间距变量，间距比圆角大多少？保留单位。</question>
+    <answer>6px</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>查 demo 中硬编码背景为 white 的页面路径和品牌色变量所在文件路径，按此顺序用空格分隔。</question>
+    <answer>index.html tokens.css</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>找到使用测试模板的项目，查出其中启用的开发后资产检查 Skill 的 ID。</question>
+    <answer>design-asset-review</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>对照 demo 的资产基线和发布历史，返回可提名的已有文件数及本地已发布版本总数，按此顺序用空格分隔。</question>
+    <answer>4 0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>对 demo 分别做组件和变量检查。缺少示例的候选数量与变量引用错误数之和是多少？</question>
+    <answer>0</answer>
+  </qa_pair>
+</evaluation>

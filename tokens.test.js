@@ -76,3 +76,13 @@ test('project API saves and clears MasterGo links in exported JSON',async t=>{
   await call('tokenMap','')
   assert.deepEqual((await call('tokens')).mapping,{})
 })
+
+test('numeric weights and aliases stay numeric while hex colors keep their swatches',async t=>{
+  const path=await project(t)
+  await writeFile(join(path,'style.css'),':root{--font-weight-bold:700;--strong:var(--font-weight-bold);--ink:#700;--course-title-selected-size:24px}')
+  const {items,pairs}=await scanTokens(path)
+  assert.deepEqual(items.map(t=>t.kind),['字重','字重','颜色','字号'])
+  assert.equal(tokenJSON(items)['font-weight-bold'].$type,'number')
+  assert.equal(items[2].hex,'#770000ff')
+  assert.equal(pairs.length,0)
+})

@@ -1,3 +1,4 @@
+import {parse} from '@babel/parser'
 import {readFile,writeFile,readdir,lstat,mkdir,rmdir,unlink,realpath} from 'node:fs/promises'
 import {join,dirname,basename,relative,extname} from 'node:path'
 import {createHash} from 'node:crypto'
@@ -57,7 +58,93 @@ function component(path,code){
   return {path,moduleUI,name,vue,dom,named,def,args,variants,hash}
 }
 
-export async function library(root,action='components',only){
+
+// The running Storybook knows its own routing and story IDs. Never infer a URL
+// from an export name or combine different titles because they share an import.
+const sourcePath=p=>typeof p==='string'?p.replaceAll('\\','/').replace(/^\.\//,''):''
+export function storyCatalog(index){
+  if(!index?.entries||typeof index.entries!=='object')throw Error('示例索引格式无效')
+  const groups=new Map(),seen=new Set(),docs=new Map()
+  const entries=Object.values(index.entries)
+  for(const e of entries){
+    if(typeof e?.title!=='string'||!e.title.trim()||typeof e.id!=='string'||!e.id||e.id.length>600)continue
+    if(e.type==='docs'){docs.set(e.title,e.id);continue}
+    if(e.type!=='story'||seen.has(e.id))continue
+    seen.add(e.id)
+    if(!groups.has(e.title))groups.set(e.title,{title:e.title,examples:[]})
+    groups.get(e.title).examples.push({id:e.id,name:String(e.name||e.id),path:sourcePath(e.importPath)})
+  }
+  for(const group of groups.values())group.docs=docs.get(group.title)
+  return {catalog:[...groups.values()],index:{total:entries.length,titles:groups.size,stories:seen.size}}
+}
+
+async function liveIndex(url){
+  if(!/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}$/.test(url))throw Error('仅支持本机 Storybook')
+  const r=await fetch(url+'/index.json',{redirect:'error',signal:AbortSignal.timeout(5000)})
+  if(!r.ok||!r.body)throw Error('示例索引暂不可用')
+  const chunks=[]
+  let length=0
+  for await(const part of r.body){
+    length+=part.length
+    if(length>5000000)throw Error('示例索引过大')
+    chunks.push(part)
+  }
+  return storyCatalog(JSON.parse(Buffer.concat(chunks).toString()))
+}
+
+// Source-only projects: list static CSF exports, without executing project code.
+function sourceCatalog(root,stories){
+  const groups=new Map()
+  let limited=false
+  for(const {path,code} of stories){
+    const file=relative(root,path)
+    try{
+      const ast=parse(code,{sourceType:'module',plugins:['jsx','typescript']}).program.body
+      const values=new Map()
+      for(const n of ast){
+        if(n.type==='VariableDeclaration')for(const d of n.declarations)values.set(d.id.name,d.init)
+      }
+      const prop=(n,k)=>n?.properties?.find(p=>(p.key?.name||p.key?.value)===k)?.value?.value
+      const meta=ast.find(n=>n.type==='ExportDefaultDeclaration')?.declaration
+      if(!meta)continue
+      const obj=meta.type==='Identifier'?values.get(meta.name):meta
+      const title=prop(obj?.expression||obj,'title')||file.split('.stories.')[0]
+      if(typeof title!=='string')continue
+      for(const node of ast){
+        if(node.type!=='ExportNamedDeclaration'||!node.declaration)continue
+        const decl=node.declaration
+        const exports=decl.type==='VariableDeclaration'?decl.declarations:decl.type==='FunctionDeclaration'?[decl]:[]
+        for(const d of exports){
+          if(!d.id?.name||d.declare)continue
+          if(!groups.has(title))groups.set(title,{title,examples:[]})
+          const name=prop(d.init,'name')||d.id.name.replace(/([a-z])([A-Z])/g,'$1 $2')
+          groups.get(title).examples.push({name:String(name),path:file})
+        }
+      }
+    }catch{limited=true}
+  }
+  return {catalog:[...groups.values()],origin:'source',partial:limited}
+}
+
+async function readCatalog(root,stories,url){
+  let warning=''
+  if(url){
+    try{return {...await liveIndex(url),origin:'live'}}
+    catch{warning='未能读取实时索引，当前展示本地记录。请稍后重新扫描。'}
+  }
+  const file=join(root,'storybook-static/index.json')
+  try{
+    const info=await exists(file)
+    if(info){
+      if(!info.isFile()||info.size>5000000||await realpath(file)!==file)throw Error()
+      return {...storyCatalog(JSON.parse(await readFile(file,'utf8'))),origin:'build',warning}
+    }
+  }catch{warning='构建索引不可用，已尝试从源码识别示例。'}
+  return {...sourceCatalog(root,stories),warning}
+}
+
+
+export async function library(root,action='components',only,url){
   if(await realpath(root)!==root)throw Error('项目路径已变化')
   const items=[],stories=[]
   let count=0,limited=false
@@ -118,14 +205,9 @@ export async function library(root,action='components',only){
     await writeFile(target,output,{flag:'wx'})
     changed++
   }
-  if(changed)return {...await library(root),changed,skipped}
-  let index=null
-  const file=join(root,'storybook-static/index.json')
-  if((await exists(file))?.isFile()&&await realpath(file)===file&&(await lstat(file)).size<5000000){
-    try{
-      const entries=Object.values(JSON.parse(await readFile(file,'utf8')).entries)
-      index={total:entries.length,titles:new Set(entries.map(e=>e.title)).size,stories:entries.filter(e=>e.type==='story').length}
-    }catch{limited=true}
-  }
-  return {items,limited,changed,skipped,index}
+  if(changed)return {...await library(root,'components',undefined,url),changed,skipped}
+  const result=await readCatalog(root,stories,url)
+  const docs=new Set(result.catalog.filter(g=>g.docs).flatMap(g=>g.examples.map(e=>e.path)))
+  for(const item of items)if(item.stories.some(path=>docs.has(path)))item.documented=true
+  return {items,limited:limited||!!result.partial,changed,skipped,index:null,...result}
 }
