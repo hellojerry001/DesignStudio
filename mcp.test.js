@@ -59,7 +59,7 @@ async function fixture(t){
 test('stdio discovery, templates, isolated single-use tickets and read-only mode',async t=>{
   const {call,home,client,apply,plan,project}=await fixture(t)
   const tools=(await client.listTools()).tools
-  assert.equal(tools.length,19)
+  assert.equal(tools.length,22)
   assert.equal(tools.filter(i=>!i.annotations.readOnlyHint).length,1)
   assert.match(await apply(plan.ticket,true),/确认码/)
   const {call:read,client:ro}=await connect(t,home,'--read-only')
@@ -137,4 +137,55 @@ test('services started by MCP are visible to authenticated UI and stoppable by M
   await op('stop')
   for(let i=0;i<50&&(await ui()).active;i++)await wait(100)
   assert.equal((await ui()).active,false)
+})
+
+test('agent plans are scoped to the task revision and cannot mark a task accepted',async t=>{
+  const {call,project,apply}=await fixture(t)
+  const plan=await call('plan_task',{project,state:'进行中',title:'Private draft'})
+  assert.equal((await call('list_tasks',{project})).total,0)
+  const {id,revision}=await apply(plan.ticket)
+  const submit=await call('plan_task',{project,id,revision,state:'待验收',note:'Ready'})
+  const stale=await call('plan_task',{project,id,revision,state:'已阻塞'})
+  await apply(submit.ticket)
+  await apply(stale.ticket,true)
+  await call('plan_task',{project,id,revision:2,state:'已完成'},true)
+  const result=await call('list_tasks',{project,state:'待验收'})
+  assert.equal(result.items[0].note,'Ready')
+  const stats=await call('get_usage_report')
+  assert.ok(stats.mcp>=5)
+  assert.doesNotMatch(JSON.stringify(stats),/Private draft|Ready|starter/)
+})
+
+test('manager role stays in the UI, HTTP and both MCP modes enforce the latest member permissions',async t=>{
+  const {call,project,home,routes,path}=await fixture(t)
+  const {call:offline}=await connect(t,home,'--read-only')
+  async function post(input,token,endpoint='workbench',status=200){
+    let data
+    const res={setHeader(){},end(body){data=JSON.parse(body)}}
+    await routes['/design-studio/'+endpoint]({method:'POST',headers:{'content-type':'application/json','x-studio-manager':token},
+      setEncoding(){},async *[Symbol.asyncIterator](){yield JSON.stringify(input)}},res)
+    assert.equal(res.statusCode,status,data.error)
+    return data
+  }
+  const setup=await post({action:'management',operation:'setup',password:'temporary test password'})
+  const {token,revision}=setup
+  await post({action:'report',role:'manager',token},undefined,'workbench',403)
+  await post({action:'privacy',clear:true},undefined,'workbench',403)
+  await post({action:'report'},token)
+  await post({action:'management',operation:'save',revision,policy:setup.policy},undefined,'workbench',403)
+  await call('get_usage_report',{},true)
+  const policy={...setup.policy,files:false,reports:true}
+  await post({action:'management',operation:'save',revision,policy},token)
+  await post({action:'report'})
+  await post({action:'assets',path,token},undefined,'projects',403)
+  await post({action:'assets',path},token,'projects')
+  for(const client of [call,offline]){
+    await client('list_design_files',{project},true)
+    assert.ok((await client('search_tokens',{project})).total)
+  }
+  await post({action:'management',operation:'save',revision:revision+1,policy:{...policy,agentReports:true,files:true}},token)
+  assert.ok((await call('get_usage_report')).mcp)
+  assert.equal((await offline('list_design_files',{project})).total,0)
+  await post({action:'management',operation:'lock'},token)
+  await post({action:'privacy',clear:true},token,'workbench',403)
 })

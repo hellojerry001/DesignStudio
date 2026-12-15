@@ -68,7 +68,7 @@ export function registerFolder(ctx) {
     },
   })
   const closeProjects = registerProjects(ctx, database, directory)
-  const stopMcp = listenMcp(directory, closeProjects.execute)
+  const stopMcp = listenMcp(directory, closeProjects.execute, closeProjects.board)
   return () => {
     stopMcp()
     closeProjects()

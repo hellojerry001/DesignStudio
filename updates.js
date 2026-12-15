@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib'
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
@@ -27,8 +28,70 @@ function requireValid(ok, message) {
   if (!ok) throw new UpdateError(message)
 }
 
+// GitHub's git archive stores the commit in the global PAX header. Read only
+// regular root modules into memory. No archive path is extracted to disk.
+export function readSnapshot(archive) {
+  const tar=gunzipSync(archive,{maxOutputLength:16*1024*1024})
+  const files=new Map(), names=new Set()
+  const prefix='DesignStudio-main/'
+  let sha, total=0
+  for(let at=0;at+512<=tar.length && tar[at];) {
+    const header=tar.subarray(at,at+512)
+    const field=(offset,length)=>header.toString('utf8',offset,offset+length).split('\0')[0]
+    const type=field(156,1), name=field(0,100)
+    const size=parseInt(field(124,12),8)
+    const checksum=header.reduce((sum,b,i)=>sum+(i>=148&&i<156?32:b),0)
+    requireValid(checksum===parseInt(field(148,8),8)&&size>=0&&at+512+size<=tar.length,'下载文件不完整，请重新检查。')
+    const content=tar.subarray(at+512,at+512+size)
+    at+=512+Math.ceil(size/512)*512
+    if(type==='g'){
+      sha=content.toString().match(/^\d+ comment=([0-9a-f]{40})$/m)?.[1]
+      continue
+    }
+    if(!name.startsWith(prefix)||field(345,155))continue
+    const key=name.slice(prefix.length)
+    if(!managed(key))continue
+    requireValid(type==='0'&&!names.has(key.toLowerCase())&&files.size<150,'远端插件文件类型或名称异常。')
+    total+=size
+    requireValid(total<=8*1024*1024&&size<=2*1024*1024,'插件源码过大，请检查仓库内容。')
+    names.add(key.toLowerCase())
+    files.set(key,content)
+  }
+  requireValid(sha&&files.has('package.json'),'无法验证 GitHub 下载包，请重新检查。')
+  return {sha,files}
+}
+
+async function downloadArchive(){
+  const url='https://codeload.github.com/'+repository+'/tar.gz/refs/heads/main'
+  const max=10*1024*1024
+  // Desktop Node may not inherit the proxy support of the system HTTP client.
+  const curl=async()=> (await exec('curl',['-q','--fail','--silent','--show-error','--max-time','18','--max-filesize',String(max),url],
+    {env:environment(),encoding:'buffer',maxBuffer:max,timeout:20000})).stdout
+  const direct=async()=>{
+    const res=await fetch(url,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(18000)})
+    if(!res.ok)throw Error('HTTP '+res.status)
+    const buffers=[]
+    let bytes=0
+    for await(const chunk of res.body){
+      bytes+=chunk.length
+      requireValid(bytes<=max,'下载包超过大小限制。')
+      buffers.push(chunk)
+    }
+    return Buffer.concat(buffers)
+  }
+  return process.env.HTTPS_PROXY||process.env.https_proxy?curl().catch(direct):direct().catch(curl)
+}
+
+async function fetchSnapshot(){
+  try{return readSnapshot(await downloadArchive())}
+  catch(e){
+    if(e instanceof UpdateError)throw e
+    return fetchWithGit()
+  }
+}
+
 // Never check out remote hooks, filters, symlinks, or arbitrary paths into the plugin.
-async function fetchSnapshot() {
+async function fetchWithGit() {
   const tmp = await mkdtemp(join(tmpdir(), 'design-studio-check-'))
   const run = async (...args) => (await exec('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
     cwd:tmp, env:safeEnv(), timeout:30000, maxBuffer:2*1024*1024, encoding:'buffer',
@@ -41,10 +104,10 @@ async function fetchSnapshot() {
         repo=String(i)
         break
       } catch (e) {
-        if (e.code === 'ENOENT') throw new UpdateError('未检测到 Git，请安装 Git 后再检查更新。')
+        if (e.code === 'ENOENT') throw new UpdateError('GitHub 下载失败，本机也没有可用的 Git 备用通道。请检查网络或代理后重试。')
       }
     }
-    requireValid(repo, '无法读取 GitHub 的 main 分支，请检查网络和仓库读取权限。')
+    requireValid(repo, '无法下载 Design Studio，请检查网络、代理和 GitHub 仓库读取权限。')
     const git = (...args) => run('-C',repo,...args)
     const sha = (await git('rev-parse','HEAD')).toString().trim()
     const entries = (await git('ls-tree','-z','HEAD')).toString().split('\0').filter(Boolean)
@@ -78,6 +141,8 @@ function validate({sha,files}) {
       && pkg.exports?.['./client']==='./client.js' && pkg.dsh?.bundle?.patch==='./cordis.patch.yml'
       && /^\d+\.\d+\.\d+$/.test(pkg.version) && lock.name===pkg.name && lock.version===pkg.version
       && lock.packages[''].version===pkg.version, '插件标识、版本或依赖锁文件不匹配。')
+    const scope=pkg.designStudioFeatures
+    if(scope!==undefined)requireValid(Array.isArray(scope)&&new Set(scope).size===scope.length&&scope.every(k=>typeof k==='string'&&/^[a-zA-Z][a-zA-Z0-9]*$/.test(k)),'远端版本功能清单无效。')
     for(const dep of ['dependencies','optionalDependencies','devDependencies']) {
       requireValid(JSON.stringify(pkg[dep]||{})===JSON.stringify(lock.packages[''][dep]||{}),'依赖声明与锁文件不一致。')
     }
@@ -114,11 +179,12 @@ function dependencyKey(lock) {
 
 async function installDependencies(stage) {
   try {
-    await exec('npm',['ci','--ignore-scripts','--no-audit','--no-fund'],{
+    await exec('npm',['ci','--prefer-offline','--ignore-scripts','--no-audit','--no-fund'],{
       cwd:stage,env:environment(),timeout:120000,maxBuffer:1024*1024,
     })
-  } catch {
-    throw new UpdateError('依赖安装失败，请检查 npm 和网络。当前插件未被替换。')
+  } catch(e) {
+    if(e.code==='ENOENT')throw new UpdateError('新版依赖有变化，需要安装 Node.js 和 npm 后重试。当前插件未被替换。')
+    throw new UpdateError('依赖下载失败，请检查 npm 和网络后重试。当前插件未被替换。')
   }
 }
 
@@ -153,6 +219,9 @@ async function applyFiles(root,plan,install,move) {
         await move(next,target)
         undo.push(()=>rename(target,next))
       }
+    }
+    for(const name of plan.changes){
+      requireValid(await fingerprint(root,name)===(hashes[name]??null),'安装校验失败，已恢复原文件。')
     }
     retain=true
     return backup
@@ -194,6 +263,10 @@ export function createUpdater(root,{fetch=fetchSnapshot,install=installDependenc
       const latest=validate(snapshot)
       const {files,sha}=snapshot
       const info={...local,latest,sha}
+      const localPkg=await readJSON(join(root,'package.json'))
+      const remotePkg=JSON.parse(files.get('package.json'))
+      if(localPkg.designStudioFeatures&&latest.localeCompare(local.current,'en',{numeric:true})>=0)
+        requireValid(remotePkg.designStudioFeatures,'新版本缺少发布范围，已停止更新。')
       if(latest.localeCompare(local.current,'en',{numeric:true})<0) return {...info,ahead:true}
       const before=new Map([[manifest,await fingerprint(root,manifest)]])
       const saved=before.get(manifest)?(await readJSON(join(root,manifest))).hashes:{}
@@ -209,11 +282,18 @@ export function createUpdater(root,{fetch=fetchSnapshot,install=installDependenc
       }
       if(!changes.length) return {...info,latestInstalled:true}
       if(developer) return {...info,developer:true,changes}
-      requireValid(!conflicts.length,'检测到本地修改，请先备份并处理冲突文件 '+conflicts.join('、'))
-      const dependencies=!await stat(join(root,'node_modules')) || !before.get('package-lock.json') ||
-        dependencyKey(await readJSON(join(root,'package-lock.json')))!==dependencyKey(JSON.parse(files.get('package-lock.json')))
+      // An installed copy may have been changed by DSH or a package manager.
+      // Surface those files before confirmation and preserve their exact bytes in previous/.
+      let dependencies=true
+      if(await stat(join(root,'node_modules')) && before.get('package-lock.json')){
+        try {
+          dependencies=dependencyKey(await readJSON(join(root,'package-lock.json')))!==dependencyKey(JSON.parse(files.get('package-lock.json')))
+        } catch(e) {
+          if(!(e instanceof SyntaxError||e instanceof TypeError))throw e
+        }
+      }
       pending={...snapshot,before,changes,dependencies,ticket:randomUUID(),expires:Date.now()+600000}
-      return {...info,changes,dependencies,ticket:pending.ticket}
+      return {...info,changes,conflicts,dependencies,ticket:pending.ticket}
     } finally { busy=false }
   }
   return {status,run}
@@ -240,6 +320,8 @@ export function registerUpdates(ctx) {
         const {action,ticket}=JSON.parse(body)
         reply(200,await (await updater).run(action,ticket))
       } catch(e) {
+        if(['EACCES','EPERM','EROFS'].includes(e.code))return reply(400,{error:'插件安装目录不可写，请检查目录权限后重试。'})
+        if(e.code==='ENOSPC')return reply(400,{error:'磁盘空间不足，请腾出空间后重试。'})
         reply(400,{error:e instanceof UpdateError?e.message:'无法完成更新，请检查网络、插件目录权限和磁盘空间。'})
       }
     },

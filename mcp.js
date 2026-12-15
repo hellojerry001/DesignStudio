@@ -59,7 +59,7 @@ async function readonly(){
     }
     return store
   },dir)
-  const api=studioMcp(service.execute)
+  const api=studioMcp(service.execute,{access:service.access})
   process.stdin.once('end',()=>{service.close();db?.close()})
   await api.connect(new StdioServerTransport(process.stdin,process.stdout,{maxBufferSize:256*1024}))
 }

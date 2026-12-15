@@ -1,3 +1,5 @@
+import {accessControl} from './access.js'
+import {workbench,registerBoard} from './workbench.js'
 import {storyPreviews} from './story-previews.js'
 import {assets,initializeAssets,systems} from './assets.js'
 import {skills,applySkills} from './studio-skills.js'
@@ -68,7 +70,7 @@ function stop(job) {
   try{ process.kill(-job.child.pid,'SIGTERM') }catch{ job.child.kill() }
 }
 
-function launch(path,command,port,onReady,preferred,manager,custom,zmi,binDir) {
+function launch(path,command,port,onReady,preferred,manager,custom,zmi,binDir,onResult) {
   const staticSite=['@dist','@root'].includes(command)
   const [bin,...args]=staticSite?['python3','-u','-m','http.server',String(port||0),'--bind','127.0.0.1','--directory',command==='@dist'?'dist':'.']:
     command==='@bookBuild'?['storybook','build']:commandFor(manager,command,custom,zmi?undefined:port)
@@ -86,6 +88,7 @@ function launch(path,command,port,onReady,preferred,manager,custom,zmi,binDir) {
     if(!publishing&&match&&!job.url&&command!=='@install'){
       job.url=match[0]
       onReady?.(job)
+      onResult?.(true)
     }
     if(job.url && command!=='@install') job.state='ready'
   }
@@ -103,6 +106,7 @@ function launch(path,command,port,onReady,preferred,manager,custom,zmi,binDir) {
         job.completed=status===0&&!job.stopping
         job.state=job.completed||job.stopping?'idle':'error'
         if(job.completed)job.archive=archive
+        if(!job.stopping)onResult?.(job.completed)
         output(job.completed?'\n已导出 '+archive:'\n未导出，请检查 storybook-static 目录。')
       })
       return
@@ -111,6 +115,7 @@ function launch(path,command,port,onReady,preferred,manager,custom,zmi,binDir) {
     job.completed=!job.stopping&&code===0
     job.state=job.stopping||code===0?'idle':'error'
     if(job.state==='error')job.reason=diagnosis(job.log)
+    if(!job.url&&!job.stopping)onResult?.(command==='@install'&&job.completed)
     job.url=''
     job.log+='\n'+(job.stopping?'已停止':code===0?'执行完成':'执行失败，请检查依赖、端口和命令')
   })
@@ -119,6 +124,7 @@ function launch(path,command,port,onReady,preferred,manager,custom,zmi,binDir) {
 
 // The desktop UI and MCP share the same project registry, running jobs and locks.
 export function projectService(database,directory,images) {
+  const access=accessControl(database)
   const jobs=new Map()
   const starting=new Set()
   let disposed=false
@@ -128,7 +134,7 @@ export function projectService(database,directory,images) {
     db.exec('CREATE TABLE IF NOT EXISTS projects(path TEXT PRIMARY KEY, info TEXT NOT NULL)')
     return db
   }
-  async function execute(input){
+  async function execute(input,onResult,token){
     if(disposed)throw Error('插件已关闭')
     const db=table()
     const list=()=>{
@@ -145,6 +151,8 @@ export function projectService(database,directory,images) {
       })
     }
     if(input===undefined)return {projects:list()}
+    access.project(input,token)
+    if(input.action==='create'&&!access.active.skills)input={...input,options:{...input.options,guidance:false}}
     const {action,path,key,command,name,type,workspaceId,options,port,template,templateId}=input
     if(action==='projectFolder')return {folder:db.prepare("SELECT value FROM settings WHERE key='folder'").get()?.value}
     if(action==='systems')return {versions:systems(db)}
@@ -181,7 +189,7 @@ export function projectService(database,directory,images) {
       if(relative(root,target).startsWith('..')) throw Error('请重新选择项目目录')
       if(store&&options?.storybook&&(await file(join(target,'.pb-scaffold.json')))&&!(await inspect(target))?.story)await setup(target)
       if(action==='create'){
-        await applySkills(db,target,templateId||type)
+        if(access.active.skills)await applySkills(db,target,templateId||type)
         if(options?.guidance!==false){
           for(const id of ['design-asset-review','design-asset-contribution','design-system-upgrade'])await skills(db,target,null,id,true)
           const guide=join(target,'AGENTS.md')
@@ -196,10 +204,10 @@ export function projectService(database,directory,images) {
         const {id,name,version,components,tokens,skill}=store.get(templateId)
         item.template={id,name,version,components,tokens,skill}
       }
-      if(action==='create'){
+      if(action==='create'&&access.active.system){
         const source=store?.get(templateId)
         const inherited=await initializeAssets(db,target,source?.family||type,source?.name||(type==='pc'?'PC 端示例':'移动端示例'))
-        if(item.story&&inherited.some(k=>k.endsWith('.css'))){
+        if(access.active.foundations&&item.story&&inherited.some(k=>k.endsWith('.css'))){
           try{await syncStory(target,(await scanTokens(target)).items)}
           catch(e){item.foundationWarning=e.message}
         }
@@ -321,7 +329,7 @@ export function projectService(database,directory,images) {
           binDir=join(directory,'node-v18.16.0-darwin-arm64','bin')
           if(!await file(join(binDir,'node'))) throw Error('此脚手架需要 Node 18.16.0，请检查 Design Studio 的独立运行环境。')
         }
-        jobs.set(id,launch(path,cmd,selected,key==='site'?job=>images.capture(path,job):null,preferred,current.manager,item.custom,current.zmi&&cmd==='serve',binDir))
+        jobs.set(id,launch(path,cmd,selected,key==='site'?job=>images.capture(path,job):null,preferred,current.manager,item.custom,current.zmi&&cmd==='serve',binDir,onResult))
         save({ports:current.ports,manager:current.manager,used:Date.now()})
         }finally{starting.delete(path)}
       }else throw Error('操作无效')
@@ -333,12 +341,14 @@ export function projectService(database,directory,images) {
     previews.close()
     jobs.forEach(stop)
   }
-  return {execute,close}
+  return {execute,close,access}
 }
 
 export function registerProjects(ctx,database,directory) {
   const images=covers(ctx,database)
   const service=projectService(database,directory,images)
+  const board=workbench(database,service.execute,Date.now,service.access)
+  const disposeBoard=registerBoard(ctx,board)
   const dispose=ctx.webServer.register({kind:'exact',path:'/design-studio/projects',auth:'required',
     async handler(req,res){
       res.setHeader('Cache-Control','no-store')
@@ -350,17 +360,20 @@ export function registerProjects(ctx,database,directory) {
         let body=''
         req.setEncoding('utf8')
         for await(const chunk of req){ body+=chunk;if(body.length>7100000)return reply({},413) }
-        reply(await service.execute(JSON.parse(body)))
-      }catch(e){reply({error:e.code==='EEXIST'?'目录已存在，请换一个名称':e.message},400)}
+        const input=JSON.parse(body)
+        reply(await board.observe(input,{sid:input.sid,trace:input.trace,source:'user',token:req.headers['x-studio-manager']}))
+      }catch(e){reply({error:e.code==='EEXIST'?'目录已存在，请换一个名称':e.message},e.status===403?403:400)}
     }
   })
   const cleanup=()=>service.close()
   process.on('exit',cleanup)
   function close(){
+    board.close()
+    disposeBoard()
     images.close()
     dispose()
     process.off('exit',cleanup)
     cleanup()
   }
-  return Object.assign(close,{execute:service.execute})
+  return Object.assign(close,{execute:service.execute,board})
 }

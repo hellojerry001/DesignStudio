@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-design-studio",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Design Studio workspace for DeepSeek Harness",
@@ -25,5 +25,24 @@
     "playwright-core": "1.63.0",
     "postcss": "8.5.35",
     "zod": "4.4.3"
-  }
+  },
+  "designStudioFeatures": [
+    "dashboard",
+    "templateLibrary",
+    "system",
+    "skillLibrary",
+    "components",
+    "tokens",
+    "files",
+    "analytics",
+    "projects",
+    "remove",
+    "templates",
+    "skills",
+    "stories",
+    "foundations",
+    "export",
+    "publish",
+    "agentWrites"
+  ]
 }

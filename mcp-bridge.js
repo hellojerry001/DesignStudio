@@ -6,7 +6,7 @@ export const socketPath=directory=>join(directory,'mcp','agent.sock')
 
 // A private local stream per MCP session. Keep service ownership in DSH so
 // closing an agent does not stop the user's running site or Storybook.
-export function listenMcp(directory,execute){
+export function listenMcp(directory,execute,board){
   const file=socketPath(directory)
   const peers=new Set()
   let closed=false,retried=false,probe
@@ -20,7 +20,7 @@ export function listenMcp(directory,execute){
         import('./mcp-tools.js'),import('@modelcontextprotocol/sdk/server/stdio.js')
       ])
       if(closed||socket.destroyed)return
-      api=studioMcp(execute,{live:true})
+      api=studioMcp(execute,{live:true,board})
       await api.connect(new StdioServerTransport(socket,socket,{maxBufferSize:256*1024}))
     }catch(e){console.error('Design Studio MCP:',e.message);socket.destroy()}
   })
